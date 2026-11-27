@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 const adminNav = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/stats", label: "Stats" },
+  { href: "/admin/one-story", label: "ONE STORY" },
   { href: "/admin/site-builder", label: "Site builder" },
   { href: "/admin/community", label: "Community" },
   { href: "/admin/recruits", label: "Ministry impact" },
@@ -29,6 +30,9 @@ export default async function AdminLayout({
   const pathname = headersList.get("x-pathname") ?? "";
   const isLoginPage =
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+  const isOneStoryPublicationPreview =
+    pathname === "/admin/one-story/preview" ||
+    pathname.startsWith("/admin/one-story/preview/");
 
   if (isLoginPage) {
     return (
@@ -46,6 +50,11 @@ export default async function AdminLayout({
   const isAdmin = session?.user?.role === "ADMIN" || session?.user?.role === "STAFF";
   if (!session?.user) redirect(`/admin/login?callbackUrl=${encodeURIComponent(pathname || "/admin")}`);
   if (!isAdmin) redirect("/");
+
+  // Full-bleed ONE STORY publication chrome (no admin nav) for design previews.
+  if (isOneStoryPublicationPreview) {
+    return <div className="min-h-screen bg-[#F4F0E8] text-[#343638]">{children}</div>;
+  }
 
   return (
     <div className="dark min-h-screen bg-black text-cream">

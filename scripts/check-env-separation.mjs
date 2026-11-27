@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * Fails when .env.local points at the same database as .env.production.
+ * Reports whether .env.local shares the production Supabase project.
  *
- * `npm run dev`, `db:migrate`, `db:push`, and `db:seed` all read .env.local. If that file was
- * populated from a production `vercel env pull`, local development writes straight to production.
+ * Exit codes:
+ *   0 — isolated, OR shared with explicit runtime opt-in (prints WARNING)
+ *   1 — hard identity failures, or shared without opt-in
  *
- * Never prints credentials — only redacted host:port/db targets.
+ * Never prints credentials — only redacted host:port/db targets and project refs.
+ *
  * Usage: node scripts/check-env-separation.mjs [localFile] [productionFile]
  */
 import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
-import { cleanDbUrl, formatDbTarget, loadEnvFile } from "./supabase-db-env.mjs";
+import { formatDbTarget, loadEnvFile } from "./supabase-db-env.mjs";
+import { SHARED_PRODUCTION_DB_ACK, evaluateEnvPolicy } from "./env-identity.mjs";
 
 const localFile = process.argv[2] ?? ".env.local";
 const productionFile = process.argv[3] ?? ".env.production";
@@ -25,59 +28,56 @@ if (!existsSync(localPath)) {
 
 if (!existsSync(productionPath)) {
   console.log(
-    `[check-env-separation] No ${productionFile} present; skipping separation check.`,
+    `[check-env-separation] No ${productionFile} present; checking local identity only.`,
   );
-  process.exit(0);
 }
 
 const local = loadEnvFile(localPath, { readFileSync }, existsSync);
-const production = loadEnvFile(productionPath, { readFileSync }, existsSync);
+const production = existsSync(productionPath)
+  ? loadEnvFile(productionPath, { readFileSync }, existsSync)
+  : {};
 
-const problems = [];
+const result = evaluateEnvPolicy("runtime", local, production);
 
-const localDb = cleanDbUrl(local.DATABASE_URL ?? "");
-const productionDb = cleanDbUrl(production.DATABASE_URL ?? "");
-
-if (!localDb) {
-  problems.push(`${localFile} has no DATABASE_URL.`);
-}
-
-if (localDb && productionDb && localDb === productionDb) {
-  problems.push(
-    `${localFile} DATABASE_URL is identical to ${productionFile}. Local development would write to production.`,
+console.log(`[check-env-separation] ${localFile} DATABASE_URL host:`, formatDbTarget(local.DATABASE_URL ?? ""));
+if (existsSync(productionPath)) {
+  console.log(
+    `[check-env-separation] ${productionFile} DATABASE_URL host:`,
+    formatDbTarget(production.DATABASE_URL ?? ""),
   );
 }
-
-const localDirect = cleanDbUrl(local.DIRECT_URL ?? "");
-const productionDirect = cleanDbUrl(production.DIRECT_URL ?? "");
-
-if (localDirect && productionDirect && localDirect === productionDirect) {
-  problems.push(
-    `${localFile} DIRECT_URL is identical to ${productionFile}. Migrations run locally would apply to production.`,
-  );
-}
-
-if (local.VERCEL_ENV === "production" || local.VERCEL_TARGET_ENV === "production") {
-  problems.push(
-    `${localFile} carries production environment markers (VERCEL_ENV / VERCEL_TARGET_ENV = "production").`,
-  );
-}
-
-console.log(`[check-env-separation] ${localFile} DATABASE_URL host:`, formatDbTarget(localDb));
+console.log(`[check-env-separation] local project ref:`, result.localRef ?? "(unknown)");
 console.log(
-  `[check-env-separation] ${productionFile} DATABASE_URL host:`,
-  formatDbTarget(productionDb),
+  `[check-env-separation] production project ref:`,
+  result.productionRef ?? "(unknown)",
+);
+console.log(
+  `[check-env-separation] shared production DB:`,
+  result.sharesProductionDb ? "yes" : "no",
+);
+console.log(
+  `[check-env-separation] shared opt-in:`,
+  result.optIn ? "yes" : "no",
 );
 
-if (problems.length > 0) {
+if (!result.ok) {
   console.error("[check-env-separation] FAILED:");
-  for (const problem of problems) console.error(`  - ${problem}`);
-  console.error(
-    "\n  Point .env.local at a development database before running dev, migrate, or seed commands.",
-  );
+  for (const problem of result.problems) console.error(`  - ${problem}`);
+  if (result.sharesProductionDb) {
+    console.error("\n  To intentionally develop against the shared production database, set:");
+    console.error("    ZOAM_ENV=development");
+    console.error("    ZOAM_ALLOW_SHARED_PRODUCTION_DB=1");
+    console.error(`    ZOAM_SHARED_DB_ACK=${SHARED_PRODUCTION_DB_ACK}`);
+  }
+  console.error("  See docs/environment-isolation.md");
   process.exit(1);
 }
 
-console.log(
-  "[check-env-separation] OK — local and production databases are distinct.",
-);
+if (result.warnings.length > 0) {
+  console.warn("[check-env-separation] WARNING — shared production database (opt-in accepted):");
+  for (const warning of result.warnings) console.warn(`  ! ${warning}`);
+  process.exit(0);
+}
+
+console.log("[check-env-separation] OK — local and production database identities differ.");
+process.exit(0);

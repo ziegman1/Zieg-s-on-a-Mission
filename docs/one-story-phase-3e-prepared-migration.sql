@@ -1,0 +1,21 @@
+-- PREPARED FOR REVIEW ONLY — DO NOT APPLY without explicit approval.
+-- Phase 3E ships without this migration. Cover alt, aspect, listening links,
+-- and book/audio path metadata are stored in private object
+-- one-story/parts/{partId}/media-meta.json (plus existing coverImagePath /
+-- audioUrl / musicVideoUrl / pdfPath columns).
+--
+-- Optional future formalization into Postgres:
+
+-- ALTER TABLE "one_story_parts"
+--   ADD COLUMN IF NOT EXISTS "cover_alt" TEXT,
+--   ADD COLUMN IF NOT EXISTS "cover_aspect" TEXT,
+--   ADD COLUMN IF NOT EXISTS "listening_links" JSONB NOT NULL DEFAULT '[]'::jsonb,
+--   ADD COLUMN IF NOT EXISTS "audio_path" TEXT,
+--   ADD COLUMN IF NOT EXISTS "book_pdf_path" TEXT;
+
+-- Corresponding Prisma fields (not applied in Phase 3E):
+--   coverAlt String? @map("cover_alt")
+--   coverAspect String? @map("cover_aspect")
+--   listeningLinks Json @default("[]") @map("listening_links")
+--   audioPath String? @map("audio_path")
+--   bookPdfPath String? @map("book_pdf_path")

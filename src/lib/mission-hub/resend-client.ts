@@ -7,6 +7,7 @@ import {
   getMissionHubReplyToEmail,
   isMissionHubEmailNotificationsEnabled,
 } from "@/lib/mission-hub/email-config";
+import { getOutboundEmailBlockReason } from "@/lib/runtime-guards";
 
 export type SendMissionHubEmailInput = {
   to: string;
@@ -29,6 +30,12 @@ export async function sendMissionHubEmail(
   const problem = getMissionHubEmailConfigProblem();
   if (problem) {
     return { ok: false, error: `Mission Hub email not configured (${problem})` };
+  }
+
+  const deliveryBlock = getOutboundEmailBlockReason();
+  if (deliveryBlock) {
+    console.info("[mission-hub-email] blocked by runtime guard", { reason: deliveryBlock });
+    return { ok: false, error: deliveryBlock };
   }
 
   const key = process.env.RESEND_API_KEY?.trim();

@@ -10,6 +10,7 @@ import { Resend } from "resend";
 import { createOrderFromSession } from "@/lib/orders";
 import { LEGAL_CONFIG } from "@/data/legal-config";
 import { getSiteCopy } from "@/lib/site-copy";
+import { getOutboundEmailBlockReason } from "@/lib/runtime-guards";
 
 function getResend() {
   const key = process.env.RESEND_API_KEY;
@@ -86,6 +87,10 @@ export async function POST(req: Request) {
       const orderId = order.id;
 
       if (customerEmail) {
+        const emailBlock = getOutboundEmailBlockReason();
+        if (emailBlock) {
+          console.warn("[Email] Skipping order confirmation:", emailBlock);
+        } else {
         const resend = getResend();
         if (!resend) {
           console.warn("[Email] Skipping order confirmation: RESEND_API_KEY not set");
@@ -120,10 +125,15 @@ export async function POST(req: Request) {
             console.error("[Email] Order confirmation failed", emailError);
           }
         }
+        }
       }
 
       // Internal notification to jszcs04@gmail.com
-      const resend = getResend();
+      const internalEmailBlock = getOutboundEmailBlockReason();
+      const resend = internalEmailBlock ? null : getResend();
+      if (internalEmailBlock) {
+        console.warn("[Email] Skipping internal order notification:", internalEmailBlock);
+      }
       if (resend) {
         try {
           const hasSelfFulfilled = order.items.some(

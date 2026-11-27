@@ -28,7 +28,7 @@ export const OUR_MISSION_NAV: StorefrontNavLink = {
 export const HEADER_NAV_BEFORE_GET_INVOLVED = ["/", "/about", "/our-mission"] as const;
 
 /** Header links after the Get Involved dropdown. */
-export const HEADER_NAV_AFTER_GET_INVOLVED = ["/community", "/blog", "/contact"] as const;
+export const HEADER_NAV_AFTER_GET_INVOLVED = ["/community", "/one-story", "/blog", "/contact"] as const;
 
 /** Top-level header items in display order (Get Involved is a dropdown, not a direct link). */
 export const STOREFRONT_HEADER_NAV: StorefrontNavLink[] = [
@@ -36,6 +36,7 @@ export const STOREFRONT_HEADER_NAV: StorefrontNavLink[] = [
   ABOUT_MISSION_NAV,
   OUR_MISSION_NAV,
   { href: "/community", label: "Community" },
+  { href: "/one-story", label: "ONE STORY" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
@@ -71,6 +72,7 @@ export const STOREFRONT_FOOTER_NAV: StorefrontNavLink[] = [
   { href: "/partner", label: "Become a Partner" },
   { href: "/advocacy-team", label: "Advocacy Team" },
   { href: "/community", label: "Community" },
+  { href: "/one-story", label: "ONE STORY" },
   { href: "/blog", label: "Blog" },
   { href: "/merch", label: "Merch" },
   { href: CANONICAL_GIVING_URL, label: "Give" },
@@ -84,6 +86,7 @@ export function defaultSiteCopyNavLinks(): StorefrontNavLink[] {
     ABOUT_MISSION_NAV,
     { href: GET_INVOLVED_NAV.labelHref, label: GET_INVOLVED_NAV.label },
     { href: "/community", label: "Community" },
+    { href: "/one-story", label: "ONE STORY" },
     { href: "/blog", label: "Blog" },
     { href: "/merch", label: "Merch" },
     { href: "/contact", label: "Contact" },

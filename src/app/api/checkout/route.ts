@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { buildProductColorMapping } from "@/data/product-image-mapping";
 import { getColorFromVariant } from "@/lib/catalog/get-variant-color";
 import { calculateCartShipping } from "@/lib/shipping/calculate-cart-shipping";
+import { getLiveCommerceBlockReason } from "@/lib/runtime-guards";
 
 const cartLineSchema = z.object({
   productId: z.string(),
@@ -57,6 +58,11 @@ function formatVariantDescription(v: { name?: string | null; options?: unknown }
 
 export async function POST(req: Request) {
   try {
+    const commerceBlock = getLiveCommerceBlockReason();
+    if (commerceBlock) {
+      return NextResponse.json({ error: commerceBlock }, { status: 403 });
+    }
+
     const body = await req.json();
     const parsed = schema.parse(body);
     const { cart } = parsed;

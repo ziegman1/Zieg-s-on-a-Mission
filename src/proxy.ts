@@ -9,24 +9,96 @@ import {
   buildWwwRedirectUrl,
   shouldRedirectApexToWww,
 } from "@/lib/storefront/apex-www-redirect";
+import {
+  ONE_STORY_HOST_HEADER,
+  ONE_STORY_SURFACE_HEADER,
+  buildOneStoryWwwToApexRedirectUrl,
+  getConfiguredOneStoryPublicOrigin,
+  isAllowedOneStoryStandalonePath,
+  isTrustedOneStoryHost,
+  mapStandalonePathToInternal,
+  mapZoamOneStoryPathToStandalone,
+  oneStoryCanonicalRedirectsEnabled,
+} from "@/lib/one-story/site";
+
+function withOneStoryHeaders(
+  req: NextRequest,
+  surface: "zoam" | "standalone",
+  host: string | null,
+  init?: { rewriteUrl?: URL },
+): NextResponse {
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set(ONE_STORY_SURFACE_HEADER, surface);
+  if (host) requestHeaders.set(ONE_STORY_HOST_HEADER, host);
+  requestHeaders.set("x-pathname", req.nextUrl.pathname);
+
+  if (init?.rewriteUrl) {
+    return NextResponse.rewrite(init.rewriteUrl, {
+      request: { headers: requestHeaders },
+    });
+  }
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
 
 /**
- * Next.js proxy: apex→www redirect (cron exempt), admin x-pathname header, and Mission Hub
- * visitor cookie (no Prisma/auth).
+ * Next.js proxy: apex→www, ONE STORY host isolation/rewrites, admin pathname header,
+ * Mission Hub visitor cookie (no Prisma/auth).
  */
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  const hostHeader = req.headers.get("host");
+  const host = hostHeader?.split(":")[0]?.toLowerCase() ?? null;
 
-  if (shouldRedirectApexToWww(req.headers.get("host"), path)) {
+  if (shouldRedirectApexToWww(hostHeader, path)) {
     return NextResponse.redirect(buildWwwRedirectUrl(req.nextUrl), 307);
   }
 
-  let response: NextResponse;
+  // ONE STORY: www → apex (canonical https://onestoryjourney.com), opposite of ZOAM apex→www.
+  const oneStoryWwwRedirect = buildOneStoryWwwToApexRedirectUrl(req.nextUrl, hostHeader);
+  if (oneStoryWwwRedirect) {
+    return NextResponse.redirect(oneStoryWwwRedirect, 308);
+  }
 
+  // ——— ONE STORY independent host ———
+  if (isTrustedOneStoryHost(hostHeader)) {
+    // Deny-by-default publication allowlist (normalized; blocks traversal / privileged paths).
+    if (!isAllowedOneStoryStandalonePath(path)) {
+      return new NextResponse("Not Found", { status: 404 });
+    }
+
+    const rewriteTarget = mapStandalonePathToInternal(path);
+    if (rewriteTarget) {
+      const url = req.nextUrl.clone();
+      url.pathname = rewriteTarget;
+      return withOneStoryHeaders(req, "standalone", host, { rewriteUrl: url });
+    }
+
+    return withOneStoryHeaders(req, "standalone", host);
+  }
+
+  // ——— ZOAM host: optional canonical redirect to independent origin ———
+  if (
+    oneStoryCanonicalRedirectsEnabled() &&
+    (path === "/one-story" || path.startsWith("/one-story/"))
+  ) {
+    const origin = getConfiguredOneStoryPublicOrigin();
+    const standalonePath = mapZoamOneStoryPathToStandalone(path);
+    if (origin && standalonePath != null) {
+      const target = new URL(standalonePath, `${origin}/`);
+      target.search = req.nextUrl.search;
+      return NextResponse.redirect(target, 308);
+    }
+  }
+
+  // ——— Standard ZOAM / preview handling ———
   const isMissionHub = path === "/community" || path.startsWith("/community/");
-  const needsPathname = path.startsWith("/admin") || isMissionHub;
+  const isOneStoryZoam = path === "/one-story" || path.startsWith("/one-story/");
+  const needsPathname = path.startsWith("/admin") || isMissionHub || isOneStoryZoam;
 
-  if (needsPathname) {
+  let response: NextResponse;
+  if (isOneStoryZoam) {
+    response = withOneStoryHeaders(req, "zoam", host);
+  } else if (needsPathname) {
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set("x-pathname", path);
     response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -46,10 +118,6 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Public pages (/newsletters, /shop, …), /api/cron (exempt in logic), admin, and community.
-     * Skip Next.js static assets and files with extensions.
-     */
     "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
   ],
 };

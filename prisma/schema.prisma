@@ -1024,3 +1024,67 @@ model MinistryNationalPartnerInitiativeAudit {
   @@index([initiativeId], map: "ministry_np_initiative_audits_initiative_id_idx")
   @@map("ministry_national_partner_initiative_audits")
 }
+
+// ——— ONE STORY (devotional platform; independent of Mission Hub / Mail Suite) ———
+
+enum OneStoryPublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// A numbered part (volume) in the ONE STORY journey.
+model OneStoryPart {
+  id              String                    @id @default(cuid())
+  partNumber      Int                       @unique @map("part_number")
+  title           String
+  slug            String                    @unique
+  description     String                    @default("")
+  introduction    String                    @default("")
+  coverImageUrl   String?                   @map("cover_image_url")
+  coverImagePath  String?                   @map("cover_image_path")
+  songTitle       String?                   @map("song_title")
+  audioUrl        String?                   @map("audio_url")
+  musicVideoUrl   String?                   @map("music_video_url")
+  sortOrder       Int                       @default(0) @map("sort_order")
+  status          OneStoryPublicationStatus @default(DRAFT)
+  publishedAt     DateTime?                 @map("published_at") @db.Timestamptz(6)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  devotions OneStoryDevotion[]
+
+  @@index([status, sortOrder])
+  @@index([status, partNumber])
+  @@map("one_story_parts")
+}
+
+/// A sequential daily devotion. dayNumber is the stable public identifier.
+model OneStoryDevotion {
+  id           String                    @id @default(cuid())
+  partId       String                    @map("part_id")
+  dayNumber    Int                       @unique @map("day_number")
+  slug         String                    @unique
+  title        String
+  lyrics       String                    @default("") @db.Text
+  thought      String                    @default("") @db.Text
+  /// JSON array: { reference, text, translation?, order }[]
+  scripture    Json                      @default("[]")
+  reflection   String                    @default("") @db.Text
+  response     String                    @default("") @db.Text
+  prayer       String                    @default("") @db.Text
+  status       OneStoryPublicationStatus @default(DRAFT)
+  publishedAt  DateTime?                 @map("published_at") @db.Timestamptz(6)
+  pdfUrl       String?                   @map("pdf_url")
+  pdfPath      String?                   @map("pdf_path")
+  contentVersion Int                     @default(1) @map("content_version")
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  part OneStoryPart @relation(fields: [partId], references: [id], onDelete: Restrict)
+
+  @@index([partId, dayNumber])
+  @@index([status, dayNumber])
+  @@index([status, updatedAt(sort: Desc)])
+  @@map("one_story_devotions")
+}
