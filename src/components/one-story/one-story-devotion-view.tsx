@@ -61,6 +61,11 @@ type Props = {
     progressApiPath?: string;
     bookmarkApiPath?: string;
   } | null;
+  /**
+   * When false, hide Copy/Share (unpublished / owner-testing draft fixtures).
+   * Defaults to true for public published pages; preview mode also disables share.
+   */
+  allowPublicShare?: boolean;
 };
 
 export function OneStoryDevotionView({
@@ -83,8 +88,10 @@ export function OneStoryDevotionView({
   listenLabel = null,
   myResponse = null,
   personal = null,
+  allowPublicShare = true,
 }: Props) {
   const isPreview = mode === "preview";
+  const canShare = allowPublicShare && !isPreview;
   const dayPadded = formatDayNumber(content.dayNumber);
   const partIndexHref = part ? buildOneStoryPartHref(partBase, part.slug) : null;
   const prevHref = prevDay != null ? buildOneStoryDayHref(dayBase, prevDay) : null;
@@ -162,7 +169,7 @@ export function OneStoryDevotionView({
             path={content.path}
             title={content.title}
             pdfUrl={content.pdfUrl}
-            allowShare={!isPreview}
+            allowShare={canShare}
           />
         </div>
 

@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OneStoryJourneyDashboard } from "@/components/one-story/one-story-journey-dashboard";
+import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
+import { oneStoryFontVariables } from "@/lib/one-story/fonts";
+import { buildJourneyDashboard } from "@/lib/one-story/journey/dashboard";
+import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
+import { listPublishedCatalog } from "@/lib/one-story/journey/catalog";
+import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
+import {
+  listOwnerTestingFixtureCatalog,
+  ownerTestingDayBase,
+} from "@/lib/one-story/owner-testing/fixture";
 import { requireOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import {
   oneStoryAccountHref,
   oneStoryJournalHistoryHref,
 } from "@/lib/one-story/reader-auth/paths";
-import { oneStoryFontVariables } from "@/lib/one-story/fonts";
-import { buildJourneyDashboard } from "@/lib/one-story/journey/dashboard";
-import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
 import { oneStoryHomePath, oneStorySignInHref } from "@/lib/one-story/site";
 import "@/components/one-story/one-story.css";
@@ -51,7 +58,27 @@ export default async function OneStoryJourneyPage() {
   }
 
   const reader = await requireOneStoryReader(surface);
-  const dashboard = await buildJourneyDashboard({ readerId: reader.id });
+  const ownerAuthz = authorizeOneStoryOwnerTesting(reader);
+
+  // When the public catalog is empty (pre-publish) and owner testing is authorized,
+  // use the explicit draft fixture so Continue points at /owner-testing/day — not
+  // simulated data and not public /day routes.
+  let catalogOverride: Awaited<ReturnType<typeof listPublishedCatalog>> | undefined;
+  let dayBase: string | undefined;
+  let restrictedFixtureMode = false;
+  if (ownerAuthz.ok) {
+    const published = await listPublishedCatalog().catch(() => []);
+    if (published.length === 0) {
+      catalogOverride = await listOwnerTestingFixtureCatalog(reader);
+      dayBase = ownerTestingDayBase(surface);
+      restrictedFixtureMode = catalogOverride.length > 0;
+    }
+  }
+
+  const dashboard = await buildJourneyDashboard({
+    readerId: reader.id,
+    catalogOverride,
+  });
 
   if (!dashboard) {
     return (
@@ -67,6 +94,13 @@ export default async function OneStoryJourneyPage() {
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
+      <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
+        <OneStoryReaderAuthNav
+          surface={surface}
+          email={reader.email}
+          showOwnerTestingHub={ownerAuthz.ok}
+        />
+      </div>
       <OneStoryJourneyDashboard
         dashboard={dashboard}
         surface={surface}
@@ -74,6 +108,8 @@ export default async function OneStoryJourneyPage() {
         accountHref={oneStoryAccountHref(surface)}
         journalHref={oneStoryJournalHistoryHref(surface)}
         signInHref={oneStorySignInHref(surface)}
+        dayBase={dayBase}
+        restrictedFixtureMode={restrictedFixtureMode}
       />
     </div>
   );

@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OneStoryAccountPanel } from "@/components/one-story/one-story-account-panel";
+import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
 import { isOneStoryAccountManagementEnabled } from "@/lib/one-story/account/config";
 import { getReaderProfile } from "@/lib/one-story/account/profile";
-import { listReaderSessions } from "@/lib/one-story/account/sessions";
-import { OneStoryReaderSignOutButton } from "@/components/one-story/one-story-reader-sign-out-button";
+import { listReaderSessions, touchSessionLastSeen } from "@/lib/one-story/account/sessions";
+import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
+import { listPublishedCatalog } from "@/lib/one-story/journey/catalog";
+import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
 import { requireOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
-import { listPublishedCatalog } from "@/lib/one-story/journey/catalog";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
 import {
   oneStoryHomePath,
@@ -17,7 +19,6 @@ import {
   oneStoryPrivacyHref,
   oneStorySignInHref,
 } from "@/lib/one-story/site";
-import { touchSessionLastSeen } from "@/lib/one-story/account/sessions";
 import "@/components/one-story/one-story.css";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default async function OneStoryAccountPage() {
   const reader = await requireOneStoryReader(surface);
 
   if (!isOneStoryAccountManagementEnabled()) {
+    const ownerAuthz = authorizeOneStoryOwnerTesting(reader);
     return (
       <div className={`one-story-root ${oneStoryFontVariables}`}>
         <div className="one-story-shell os-static-page">
@@ -47,21 +49,16 @@ export default async function OneStoryAccountPage() {
             </p>
           </header>
           <div style={{ maxWidth: "36rem", margin: "0 auto", textAlign: "center" }}>
-            <p className="os-empty-note">Signed in as</p>
-            <p style={{ fontSize: "1.15rem", marginTop: "0.35rem" }}>{reader.email}</p>
+            <OneStoryReaderAuthNav
+              surface={surface}
+              email={reader.email}
+              showOwnerTestingHub={ownerAuthz.ok}
+            />
             <p className="os-empty-note" style={{ marginTop: "1.5rem" }}>
               Account management tools (profile, export, deletion) are prepared and remain
               disabled until owner activation. Your free reader account stays separate from any
               Zieg&apos;s on a Mission community or staff login.
             </p>
-            <p style={{ marginTop: "1.5rem" }}>
-              <Link href={oneStoryJourneyHref(surface)} className="os-cta">
-                Open My Journey
-              </Link>
-            </p>
-            <div style={{ marginTop: "1.25rem" }}>
-              <OneStoryReaderSignOutButton signInHref={oneStorySignInHref(surface)} />
-            </div>
           </div>
           <nav className="os-nav" aria-label="Account navigation">
             <Link href={oneStoryHomePath(surface)}>← ONE STORY home</Link>
@@ -98,7 +95,9 @@ export default async function OneStoryAccountPage() {
         createdAt={profile?.createdAt ?? new Date().toISOString()}
         sessions={sessions}
         parts={parts}
-        journeyHref={oneStoryJourneyHref(surface)}
+        journeyHref={
+          isOneStoryJourneyEnabled() ? oneStoryJourneyHref(surface) : null
+        }
         signInHref={oneStorySignInHref(surface)}
         privacyHref={oneStoryPrivacyHref(surface)}
       />

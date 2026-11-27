@@ -23,6 +23,11 @@ type Props = {
   partBase?: string;
   homeHref?: string;
   exploreHref?: string;
+  /**
+   * When true, progress reflects a restricted owner-testing fixture set
+   * (not the eventual full Part I publication).
+   */
+  restrictedFixtureMode?: boolean;
 };
 
 export function OneStoryJourneyDashboard({
@@ -36,6 +41,7 @@ export function OneStoryJourneyDashboard({
   partBase,
   homeHref,
   exploreHref,
+  restrictedFixtureMode = false,
 }: Props) {
   const routes = oneStoryNavRoutesForSurface(surface);
   const resolvedDayBase = dayBase ?? routes.dayBase;
@@ -59,6 +65,12 @@ export function OneStoryJourneyDashboard({
 
       {dashboard.simulated ? (
         <p className="os-sample-banner">Simulated persistence · not written to the shared database</p>
+      ) : null}
+      {restrictedFixtureMode && !dashboard.simulated ? (
+        <p className="os-sample-banner">
+          Restricted owner testing · progress shown for authorized draft fixtures only — not
+          completion of Part I
+        </p>
       ) : null}
 
       <section className="os-journey-section" aria-labelledby="os-place-heading">
@@ -113,12 +125,15 @@ export function OneStoryJourneyDashboard({
           </>
         ) : dashboard.allPublishedComplete ? (
           <p className="os-empty-note">
-            You have marked every currently published devotion complete. When new days are
-            released, they will appear here. You may still freely revisit any day.
+            {restrictedFixtureMode
+              ? "You have marked every authorized test fixture complete. This is not completion of Part I — the full narrative remains unpublished."
+              : "You have marked every currently published devotion complete. When new days are released, they will appear here. You may still freely revisit any day."}
           </p>
         ) : (
           <p className="os-empty-note">
-            No published devotionals are available yet. Explore when the story opens.
+            {restrictedFixtureMode
+              ? "No authorized fixtures are available right now."
+              : "No published devotionals are available yet. Explore when the story opens."}
           </p>
         )}
       </section>

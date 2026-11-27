@@ -9,6 +9,7 @@ import {
   isDevotionBookmarked,
   removeBookmark,
 } from "@/lib/one-story/journey/bookmarks";
+import { assertPublishedOrOwnerTestingFixture } from "@/lib/one-story/owner-testing/fixture";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -63,6 +64,19 @@ export async function POST(req: Request) {
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400, headers: NO_STORE });
+  }
+
+  if (parsed.data.bookmarked) {
+    const access = await assertPublishedOrOwnerTestingFixture({
+      session: reader,
+      devotionId: parsed.data.devotionId,
+    });
+    if (!access.ok) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status, headers: NO_STORE },
+      );
+    }
   }
 
   const result = parsed.data.bookmarked

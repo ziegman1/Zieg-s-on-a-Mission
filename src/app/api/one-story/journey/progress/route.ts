@@ -7,10 +7,15 @@ import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
 import {
   getProgressForDevotion,
   setDevotionCompleted,
+  listCompletedDevotionIds,
 } from "@/lib/one-story/journey/progress";
 import { selectNextIncompleteDevotion } from "@/lib/one-story/journey/next-incomplete";
 import { listPublishedCatalog } from "@/lib/one-story/journey/catalog";
-import { listCompletedDevotionIds } from "@/lib/one-story/journey/progress";
+import {
+  assertPublishedOrOwnerTestingFixture,
+  listOwnerTestingFixtureCatalog,
+} from "@/lib/one-story/owner-testing/fixture";
+import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -67,13 +72,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400, headers: NO_STORE });
   }
 
+  const access = await assertPublishedOrOwnerTestingFixture({
+    session: reader,
+    devotionId: parsed.data.devotionId,
+  });
+  if (!access.ok) {
+    return NextResponse.json(
+      { error: access.error },
+      { status: access.status, headers: NO_STORE },
+    );
+  }
+
   const progress = await setDevotionCompleted({
     readerId: reader.id,
     devotionId: parsed.data.devotionId,
     completed: parsed.data.completed,
   });
 
-  const catalog = await listPublishedCatalog();
+  let catalog = await listPublishedCatalog().catch(() => []);
+  if (catalog.length === 0 && authorizeOneStoryOwnerTesting(reader).ok) {
+    catalog = await listOwnerTestingFixtureCatalog(reader);
+  }
   const completed = await listCompletedDevotionIds(reader.id);
   const next = selectNextIncompleteDevotion(catalog, completed);
 

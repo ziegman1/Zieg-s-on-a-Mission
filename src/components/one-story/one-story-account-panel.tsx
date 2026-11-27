@@ -14,7 +14,8 @@ type Props = {
   createdAt: string;
   sessions: SessionListItem[];
   parts: PartOption[];
-  journeyHref: string;
+  /** Omit when MY JOURNEY is disabled so we do not advertise unavailable features. */
+  journeyHref?: string | null;
   signInHref: string;
   privacyHref: string;
   /** When true, use preview API endpoints and never hit production mutations. */
@@ -664,9 +665,11 @@ export function OneStoryAccountPanel({
       </section>
 
       <div className="os-account-actions" style={{ marginTop: "2rem" }}>
-        <a href={journeyHref} className="os-cta">
-          Open My Journey
-        </a>
+        {journeyHref ? (
+          <a href={journeyHref} className="os-cta">
+            Open My Journey
+          </a>
+        ) : null}
         <OneStoryReaderSignOutButton signInHref={signInHref} />
       </div>
     </div>

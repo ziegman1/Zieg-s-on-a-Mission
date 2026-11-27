@@ -299,6 +299,36 @@
   background: transparent;
 }
 
+.os-cta-compact {
+  padding: 0.55rem 1rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+.os-reader-auth-nav {
+  margin: 0 auto 1rem;
+  max-width: 40rem;
+  text-align: center;
+}
+
+.os-reader-auth-nav-identity {
+  margin: 0 0 0.75rem;
+  color: var(--os-ash);
+  font-size: 0.9rem;
+}
+
+.os-reader-auth-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.os-reader-auth-nav-links .os-cta {
+  margin: 0;
+}
+
 .os-landing-body {
   max-width: 42rem;
   margin: 0 auto;

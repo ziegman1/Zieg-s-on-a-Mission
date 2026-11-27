@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
 import { OneStoryReaderSignInForm } from "@/components/one-story/one-story-reader-sign-in-form";
+import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
 import { getAuthorizedOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
-import {
-  oneStoryAccountHref,
-  oneStorySignInCheckEmailHref,
-} from "@/lib/one-story/reader-auth/paths";
+import { oneStorySignInCheckEmailHref } from "@/lib/one-story/reader-auth/paths";
+import { resolveOneStoryPostAuthHref } from "@/lib/one-story/reader-auth/post-auth-redirect";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
-import { oneStoryHomePath, oneStoryJourneyHref } from "@/lib/one-story/site";
+import { oneStoryHomePath } from "@/lib/one-story/site";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
 import "@/components/one-story/one-story.css";
 
@@ -24,6 +24,8 @@ export default async function OneStorySignInPage() {
   const surface = await getOneStoryRequestSurface();
   const enabled = isOneStoryReaderAuthEnabled();
   const reader = enabled ? await getAuthorizedOneStoryReader() : null;
+  const ownerAuthz = reader ? authorizeOneStoryOwnerTesting(reader) : { ok: false as const };
+  const continueHref = resolveOneStoryPostAuthHref(surface);
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
@@ -46,15 +48,14 @@ export default async function OneStorySignInPage() {
           </div>
         ) : reader ? (
           <div style={{ textAlign: "center", maxWidth: "36rem", margin: "0 auto" }}>
-            <p className="os-empty-note">You are signed in as {reader.email}.</p>
+            <OneStoryReaderAuthNav
+              surface={surface}
+              email={reader.email}
+              showOwnerTestingHub={ownerAuthz.ok}
+            />
             <p style={{ marginTop: "1.25rem" }}>
-              <Link href={oneStoryJourneyHref(surface)} className="os-cta">
-                Open My Journey
-              </Link>
-            </p>
-            <p style={{ marginTop: "1rem" }}>
-              <Link href={oneStoryAccountHref(surface)} className="os-inline-home">
-                Account
+              <Link href={continueHref} className="os-cta">
+                Continue
               </Link>
             </p>
           </div>

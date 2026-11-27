@@ -72,14 +72,36 @@ export function getOwnerTestingAuthRedemptionBlockReason(
 }
 
 /**
- * Optional fixture day for journal testing against a draft devotion without publishing.
- * Defaults to day 1 when unset. Must exist in the catalog.
+ * Explicit draft fixture day numbers for restricted owner testing.
+ *
+ * Prefer `ONE_STORY_OWNER_TESTING_FIXTURE_DAYS` (comma-separated).
+ * Legacy `ONE_STORY_OWNER_TESTING_FIXTURE_DAY` still works as a single-day list.
+ * Default when unset: Days 001 and 002 (Phase 7E.2 authorized set).
  */
+export function getOneStoryOwnerTestingFixtureDays(): readonly number[] {
+  const multi = process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAYS?.trim();
+  if (multi) {
+    const days = [
+      ...new Set(
+        multi
+          .split(/[,;\s]+/)
+          .map((p) => Number.parseInt(p, 10))
+          .filter((n) => Number.isFinite(n) && n >= 1 && n <= 999),
+      ),
+    ].sort((a, b) => a - b);
+    return days.length > 0 ? days : [1, 2];
+  }
+  const single = process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAY?.trim();
+  if (single) {
+    const n = Number.parseInt(single, 10);
+    if (Number.isFinite(n) && n >= 1 && n <= 999) return [n];
+  }
+  return [1, 2];
+}
+
+/** First fixture day (hub primary CTA / legacy callers). */
 export function getOneStoryOwnerTestingFixtureDay(): number {
-  const raw = process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAY?.trim();
-  const n = raw ? Number.parseInt(raw, 10) : 1;
-  if (!Number.isFinite(n) || n < 1 || n > 999) return 1;
-  return n;
+  return getOneStoryOwnerTestingFixtureDays()[0] ?? 1;
 }
 
 export function getOneStoryOwnerTestingConfigError(): string | null {

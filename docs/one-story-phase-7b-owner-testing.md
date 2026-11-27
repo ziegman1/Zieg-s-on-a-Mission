@@ -22,7 +22,8 @@ On the production Vercel project (`zieg-s-on-a-mission-lz9l`), set:
 | `ONE_STORY_OWNER_TESTING_ENABLED` | `1` |
 | `ONE_STORY_OWNER_TESTING_ALLOWLIST` | comma-separated owner emails |
 | `ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY` | `1` (default when testing enabled) |
-| `ONE_STORY_OWNER_TESTING_FIXTURE_DAY` | `1` (or another catalog day) |
+| `ONE_STORY_OWNER_TESTING_FIXTURE_DAYS` | `1,2` (authorized draft fixtures only) |
+| `ONE_STORY_OWNER_TESTING_FIXTURE_DAY` | legacy single-day override (optional) |
 | `ONE_STORY_READER_AUTH_ENABLED` | `1` |
 | `NEXT_PUBLIC_ONE_STORY_READER_AUTH_ENABLED` | `1` (optional nav) |
 | `ONE_STORY_JOURNAL_ENABLED` | `1` when testing journal |
@@ -40,9 +41,9 @@ On the production Vercel project (`zieg-s-on-a-mission-lz9l`), set:
 
 1. Visit `https://onestoryjourney.com/owner-testing` (noindex).
 2. Sign in with an allowlisted email (magic link). Non-allowlisted emails receive the generic response and **no** link.
-3. Open the fixture day under `/owner-testing/day/001` (DRAFT allowed only here).
-4. Exercise MY RESPONSE, bookmarks, completion, account export/delete, subscription confirm as needed.
-5. Confirm public `https://onestoryjourney.com/day/001` still 404s while DRAFT.
+3. Open authorized fixtures under `/owner-testing/day/001` and `/owner-testing/day/002` (DRAFT allowed only for listed fixture days).
+4. Exercise MY RESPONSE, bookmarks, completion, and MY JOURNEY continue (001 → 002). Completing fixtures is not Part I completion.
+5. Confirm public `https://onestoryjourney.com/day/001` and `/day/002` still 404 while DRAFT.
 
 ## Disable
 

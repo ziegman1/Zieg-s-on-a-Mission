@@ -15,8 +15,10 @@ import { isDevotionBookmarked } from "@/lib/one-story/journey/bookmarks";
 import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
 import { getProgressForDevotion } from "@/lib/one-story/journey/progress";
 import { oneStoryNavRoutesForSurface } from "@/lib/one-story/nav-routes";
+import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
 import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
 import { isOneStoryOwnerTestingEnabled } from "@/lib/one-story/owner-testing/config";
+import { isOwnerTestingFixtureDay } from "@/lib/one-story/owner-testing/fixture";
 import { getAuthorizedOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import { renderOneStorySections, toStructuredContent } from "@/lib/one-story/render";
@@ -60,9 +62,15 @@ export default async function OneStoryOwnerTestingDayPage({ params }: Params) {
       <div className={`one-story-root ${oneStoryFontVariables}`}>
         <div className="one-story-shell os-static-page">
           <h1 className="os-devotion-title">Restricted access</h1>
-          <p className="os-empty-note">{authz.error}</p>
-          <nav className="os-nav">
-            <Link href={signIn}>Sign in</Link>
+          <p className="os-empty-note" style={{ marginBottom: "1.25rem" }}>
+            {authz.error}
+          </p>
+          <p style={{ textAlign: "center" }}>
+            <Link href={signIn} className="os-cta">
+              Sign in to continue
+            </Link>
+          </p>
+          <nav className="os-nav" style={{ marginTop: "1.5rem" }}>
             <Link href={hubHref}>Owner testing hub</Link>
             <Link href={home}>← Public home</Link>
           </nav>
@@ -76,6 +84,11 @@ export default async function OneStoryOwnerTestingDayPage({ params }: Params) {
   if (!day) notFound();
   if (!isCanonicalDayParam(raw, day)) {
     permanentRedirect(`${dayBase}/${formatDayNumber(day)}`);
+  }
+
+  // Narrow fixture surface: only explicitly authorized fixture days (default 001–002).
+  if (!isOwnerTestingFixtureDay(day)) {
+    notFound();
   }
 
   const devotion = await getDevotionByDayForAdmin(day);
@@ -118,7 +131,12 @@ export default async function OneStoryOwnerTestingDayPage({ params }: Params) {
           textAlign: "center",
         }}
       >
-        <p className="os-empty-note" style={{ margin: 0, fontSize: "0.85rem" }}>
+        <OneStoryReaderAuthNav
+          surface={surface}
+          email={authz.email}
+          showOwnerTestingHub
+        />
+        <p className="os-empty-note" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
           Owner testing — real persistence · status {devotion.status} ·{" "}
           <Link href={hubHref}>Lab hub</Link>
         </p>
@@ -138,6 +156,7 @@ export default async function OneStoryOwnerTestingDayPage({ params }: Params) {
         homeHref={hubHref}
         exploreHref={routes.explore}
         engagingHref={routes.engaging}
+        allowPublicShare={false}
         myResponse={
           isOneStoryJournalEnabled()
             ? {

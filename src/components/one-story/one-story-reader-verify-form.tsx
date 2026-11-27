@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   token: string;
-  accountHref: string;
+  /** Safe internal post-auth destination (owner hub / journey / account). */
+  nextHref: string;
   signInHref: string;
 };
 
-export function OneStoryReaderVerifyForm({ token, accountHref, signInHref }: Props) {
+export function OneStoryReaderVerifyForm({ token, nextHref, signInHref }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export function OneStoryReaderVerifyForm({ token, accountHref, signInHref }: Pro
         setPending(false);
         return;
       }
-      router.replace(accountHref);
+      router.replace(nextHref);
       router.refresh();
     } catch {
       setError("Unable to complete sign-in right now.");

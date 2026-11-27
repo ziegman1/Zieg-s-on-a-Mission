@@ -29,7 +29,8 @@ export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
         setPending(false);
         return;
       }
-      router.push(`${checkEmailHref}?email=${encodeURIComponent(email.trim())}`);
+      // Do not put the reader's email in the URL (history, analytics, Referer).
+      router.push(checkEmailHref);
     } catch {
       setError("Unable to start sign-in right now.");
       setPending(false);

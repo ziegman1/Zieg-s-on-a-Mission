@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OneStoryReaderVerifyForm } from "@/components/one-story/one-story-reader-verify-form";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
-import { oneStoryAccountHref } from "@/lib/one-story/reader-auth/paths";
+import { resolveOneStoryPostAuthHref } from "@/lib/one-story/reader-auth/post-auth-redirect";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
 import { oneStorySignInHref } from "@/lib/one-story/site";
@@ -23,15 +23,19 @@ export const dynamic = "force-dynamic";
 export default async function OneStoryVerifyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; next?: string }>;
 }) {
   const surface = await getOneStoryRequestSurface();
   if (!isOneStoryReaderAuthEnabled()) {
     redirect(oneStorySignInHref(surface));
   }
 
-  const { token } = await searchParams;
+  const { token, next } = await searchParams;
   const safeToken = typeof token === "string" ? token : "";
+  const nextHref = resolveOneStoryPostAuthHref(
+    surface,
+    typeof next === "string" ? next : null,
+  );
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
@@ -44,7 +48,7 @@ export default async function OneStoryVerifyPage({
         {safeToken ? (
           <OneStoryReaderVerifyForm
             token={safeToken}
-            accountHref={oneStoryAccountHref(surface)}
+            nextHref={nextHref}
             signInHref={oneStorySignInHref(surface)}
           />
         ) : (

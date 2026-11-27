@@ -9,7 +9,7 @@ import {
   getJournalEntryForReader,
   saveJournalEntryForReader,
 } from "@/lib/one-story/journal/service";
-import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
+import { authorizeOwnerTestingFixtureDevotion } from "@/lib/one-story/owner-testing/fixture";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -58,10 +58,13 @@ async function requireJournalReader(): Promise<
   return { reader };
 }
 
-function ownerTestingAllowsUnpublished(
+/** Unpublished journal persistence only for the explicit owner-testing fixture devotion. */
+async function allowUnpublishedForFixture(
   reader: NonNullable<Awaited<ReturnType<typeof getAuthorizedOneStoryReader>>>,
-): boolean {
-  return authorizeOneStoryOwnerTesting(reader).ok;
+  devotionId: string,
+): Promise<boolean> {
+  const gate = await authorizeOwnerTestingFixtureDevotion(reader, devotionId);
+  return gate.ok;
 }
 
 export async function GET(_req: Request, ctx: Ctx) {
@@ -75,7 +78,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   const entry = await getJournalEntryForReader({
     readerId: gate.reader.id,
     devotionId,
-    allowUnpublished: ownerTestingAllowsUnpublished(gate.reader),
+    allowUnpublished: await allowUnpublishedForFixture(gate.reader, devotionId),
   });
 
   return NextResponse.json(
@@ -117,7 +120,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     devotionId,
     plaintext: parsed.data.plaintext,
     expectedRevision: parsed.data.expectedRevision,
-    allowUnpublished: ownerTestingAllowsUnpublished(gate.reader),
+    allowUnpublished: await allowUnpublishedForFixture(gate.reader, devotionId),
   });
 
   if (!result.ok) {
@@ -149,7 +152,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const result = await deleteJournalEntryForReader({
     readerId: gate.reader.id,
     devotionId,
-    allowUnpublished: ownerTestingAllowsUnpublished(gate.reader),
+    allowUnpublished: await allowUnpublishedForFixture(gate.reader, devotionId),
   });
 
   if (!result.ok) {

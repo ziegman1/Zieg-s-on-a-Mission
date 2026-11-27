@@ -14,6 +14,8 @@ afterEach(() => {
   delete process.env.ONE_STORY_OWNER_TESTING_ENABLED;
   delete process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST;
   delete process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY;
+  delete process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAY;
+  delete process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAYS;
   delete process.env.ONE_STORY_JOURNAL_PERSISTENCE_MODE;
   delete process.env.ZOAM_ENV;
   delete process.env.VERCEL_ENV;
@@ -122,6 +124,22 @@ describe("ONE STORY owner testing", () => {
     expect(mapStandalonePathToInternal("/owner-testing/day/001")).toBe(
       "/one-story/owner-testing/day/001",
     );
+  });
+
+  it("defaults owner-testing fixtures to days 1 and 2", async () => {
+    const {
+      getOneStoryOwnerTestingFixtureDay,
+      getOneStoryOwnerTestingFixtureDays,
+    } = await import("./config");
+    expect(getOneStoryOwnerTestingFixtureDays()).toEqual([1, 2]);
+    expect(getOneStoryOwnerTestingFixtureDay()).toBe(1);
+
+    process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAY = "7";
+    expect(getOneStoryOwnerTestingFixtureDays()).toEqual([7]);
+
+    delete process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAY;
+    process.env.ONE_STORY_OWNER_TESTING_FIXTURE_DAYS = "1,2,2,9";
+    expect(getOneStoryOwnerTestingFixtureDays()).toEqual([1, 2, 9]);
   });
 });
 

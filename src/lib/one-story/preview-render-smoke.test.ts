@@ -44,6 +44,7 @@ describe("ONE STORY admin preview devotion render smoke", () => {
       }
       expect(failures).toEqual([]);
     },
-    60_000,
+    // Remote production DB round-trips for 42 days can exceed 60s locally.
+    180_000,
   );
 });

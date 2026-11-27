@@ -10,11 +10,8 @@ import {
   readOneStoryReaderSession,
   type OneStoryReaderSession,
 } from "@/lib/one-story/reader-auth/session";
-import {
-  oneStoryJourneyHref,
-  oneStorySignInHref,
-  type OneStorySurface,
-} from "@/lib/one-story/site";
+import { defaultOneStoryPostAuthHref } from "@/lib/one-story/reader-auth/post-auth-redirect";
+import { oneStorySignInHref, type OneStorySurface } from "@/lib/one-story/site";
 
 export type AuthorizedOneStoryReader = OneStoryReaderSession & {
   id: string;
@@ -56,7 +53,7 @@ export async function requireOneStoryReader(
 ): Promise<AuthorizedOneStoryReader> {
   const reader = await getAuthorizedOneStoryReader();
   if (!reader) {
-    const next = oneStoryJourneyHref(surface);
+    const next = defaultOneStoryPostAuthHref(surface);
     redirect(`${oneStorySignInHref(surface)}?next=${encodeURIComponent(next)}`);
   }
   return reader;
