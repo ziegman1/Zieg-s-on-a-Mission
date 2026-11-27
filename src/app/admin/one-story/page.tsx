@@ -39,6 +39,42 @@ export default async function OneStoryAdminDashboard() {
             Preview My Journey
           </Link>
           <Link
+            href="/admin/one-story/preview/subscribe"
+            className="rounded-md border border-amber-600/40 px-3 py-2 text-sm text-amber-100/90"
+          >
+            Preview subscribe
+          </Link>
+          <Link
+            href="/admin/one-story/subscriptions"
+            className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200"
+          >
+            Subscriptions
+          </Link>
+          <Link
+            href="/admin/one-story/delivery"
+            className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200"
+          >
+            Daily delivery
+          </Link>
+          <Link
+            href="/admin/one-story/preview/delivery"
+            className="rounded-md border border-amber-600/40 px-3 py-2 text-sm text-amber-100/90"
+          >
+            Preview delivery
+          </Link>
+          <Link
+            href="/admin/one-story/preview/email"
+            className="rounded-md border border-amber-600/40 px-3 py-2 text-sm text-amber-100/90"
+          >
+            Preview email design
+          </Link>
+          <Link
+            href="/admin/one-story/preview/explore"
+            className="rounded-md border border-amber-600/40 px-3 py-2 text-sm text-amber-100/90"
+          >
+            Preview Explore the Story
+          </Link>
+          <Link
             href="/admin/one-story/devotions/new"
             className="rounded-md bg-brand-primary px-3 py-2 text-sm text-cream"
           >

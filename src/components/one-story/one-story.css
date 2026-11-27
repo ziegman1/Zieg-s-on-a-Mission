@@ -4,16 +4,22 @@
 .one-story-root {
   --os-eternity: #141b22;
   --os-parchment: #f4f0e8;
+  /* Decorative Ancient Gold (rules, fills, accents) */
   --os-gold: #b69a60;
+  /* Darker gold for text on parchment (WCAG AA large-text / UI labels) */
+  --os-gold-ink: #7a6540;
   --os-earth: #763b35;
   --os-graphite: #343638;
-  --os-ash: #8d9398;
+  /* Secondary text on parchment ≈ WCAG AA normal text */
+  --os-ash: #595f64;
   --os-rule: rgba(52, 54, 56, 0.14);
   --os-rule-strong: rgba(182, 154, 96, 0.35);
   --os-max-read: 40rem;
   --os-read-scale: 1;
   --os-body-size: calc(1.125rem * var(--os-read-scale));
   --os-body-lh: 1.75;
+  --os-thought-size: calc(2rem * var(--os-read-scale));
+  --os-thought-lh: 1.4;
 
   color: var(--os-graphite);
   background: var(--os-parchment);
@@ -28,6 +34,8 @@
   .one-story-root {
     --os-body-size: calc(1.1875rem * var(--os-read-scale));
     --os-body-lh: 1.8;
+    --os-thought-size: calc(1.625rem * var(--os-read-scale));
+    --os-thought-lh: 1.4;
   }
 }
 
@@ -71,6 +79,14 @@
   max-width: calc(var(--os-max-read) + 4rem);
   margin-inline: auto;
   padding: 2rem 1.25rem 4rem;
+  width: 100%;
+}
+
+@media (max-width: 374px) {
+  .one-story-shell {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
 }
 
 @media (min-width: 640px) {
@@ -209,6 +225,47 @@
   color: var(--os-gold);
 }
 
+/* —— Reader auth —— */
+.os-reader-form {
+  max-width: 24rem;
+  margin: 0 auto 2rem;
+  text-align: left;
+}
+
+.os-reader-label {
+  display: block;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--os-ash);
+  margin-bottom: 0.5rem;
+}
+
+.os-reader-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 1rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--os-rule-strong);
+  background: #fff;
+  color: var(--os-graphite);
+  margin-bottom: 1rem;
+}
+
+.os-reader-form .os-cta {
+  width: 100%;
+  text-align: center;
+}
+
+.os-reader-error {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  color: var(--os-earth);
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+
 .os-cta {
   font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
   display: inline-block;
@@ -226,8 +283,8 @@
 
 .os-cta:hover {
   background: transparent;
-  color: var(--os-gold);
-  border-color: var(--os-gold);
+  color: var(--os-eternity);
+  border-color: var(--os-gold-ink);
 }
 
 .os-cta-ghost {
@@ -316,7 +373,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--os-gold);
+  color: var(--os-gold-ink);
   margin: 0 0 1.25rem;
   font-weight: 500;
 }
@@ -729,7 +786,9 @@
   font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.12em;
-  color: var(--os-gold);
+  /* Earth on parchment for readable day numbers; gold remains the brand accent elsewhere */
+  color: var(--os-earth);
+  font-weight: 600;
   min-width: 3.25rem;
 }
 
@@ -744,7 +803,7 @@
   letter-spacing: 0.28em;
   text-indent: 0.28em;
   text-transform: uppercase;
-  color: var(--os-gold);
+  color: var(--os-gold-ink);
   margin: 0 0 1.25rem;
 }
 
@@ -821,25 +880,81 @@
 .os-lyrics .os-prose {
   font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
   font-size: 1.2em;
-  line-height: 1.55;
+  /* Cohesive poetry within a stanza; HTML already uses <br /> for line breaks */
+  line-height: 1.45;
+  font-style: italic;
   color: var(--os-eternity);
 }
 
+/*
+ * Do NOT use white-space: pre-line here: the markdown renderer emits
+ * `<br />\n`, and pre-line would treat that newline as a second break.
+ */
 .os-lyrics .os-prose p {
-  white-space: pre-line;
+  margin: 0;
+}
+
+/* Intentional stanza breaks (blank-line → separate <p>) */
+.os-lyrics .os-prose p + p {
+  margin-top: 1.15em;
 }
 
 .os-thought {
-  border-top-color: var(--os-rule-strong);
+  border-top-color: transparent;
+  margin-top: 2.75rem;
+  margin-bottom: 2.75rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  text-align: center;
+}
+
+.os-thought .os-section-label {
+  display: inline-block;
+  margin-left: auto;
+  margin-right: auto;
+  border-bottom-color: var(--os-rule-strong);
 }
 
 .os-thought .os-prose {
   font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(1.25rem, 2.6vw, 1.5rem);
-  line-height: 1.55;
+  font-size: var(--os-thought-size);
+  font-weight: 700;
+  line-height: var(--os-thought-lh);
   color: var(--os-eternity);
-  padding-left: 1rem;
-  border-left: 2px solid var(--os-gold);
+  max-width: 34rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.85rem 0.75rem;
+  border-left: none;
+  border-top: 1px solid var(--os-rule-strong);
+  border-bottom: 1px solid var(--os-rule-strong);
+}
+
+.os-thought .os-prose p,
+.os-thought .os-prose strong,
+.os-thought .os-prose em {
+  margin: 0;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.os-thought .os-prose p + p {
+  margin-top: 0.55em;
+}
+
+@media (max-width: 639px) {
+  .os-thought {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .os-thought .os-prose {
+    max-width: 100%;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
 }
 
 .os-passage + .os-passage {
@@ -957,6 +1072,144 @@
   max-width: var(--os-max-read);
 }
 
+.os-journey-page {
+  padding-bottom: 3rem;
+}
+
+.os-journey-section {
+  max-width: var(--os-max-read);
+  margin: 0 auto 2.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--os-rule);
+}
+
+.os-journey-section:first-of-type {
+  border-top: none;
+}
+
+.os-journey-place-line {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--os-eternity);
+  margin: 0 0 0.5rem;
+}
+
+.os-bookmark-control {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.os-bookmark-btn {
+  border: 1px solid var(--os-rule);
+  background: transparent;
+  color: var(--os-graphite);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.65rem 0.85rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.os-bookmark-btn.is-on {
+  border-color: var(--os-gold-ink);
+  color: var(--os-eternity);
+  background: rgba(182, 154, 96, 0.12);
+}
+
+.os-bookmark-guest {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.os-my-response-guest {
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 1.05em;
+  line-height: 1.65;
+  color: var(--os-graphite);
+  max-width: var(--os-max-read);
+  margin: 0 0 1.25rem;
+}
+
+.os-my-response-guest-actions {
+  margin: 0 0 1rem;
+}
+
+.os-journal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  max-width: var(--os-max-read);
+  margin-top: 1rem;
+}
+
+.os-journal-save,
+.os-journal-delete,
+.os-journal-cancel {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--os-rule-strong);
+  color: var(--os-graphite);
+  padding: 0.7rem 0.95rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.os-privacy-lock {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-right: 0.2rem;
+  color: var(--os-earth);
+}
+
+.os-journal-conflict {
+  max-width: var(--os-max-read);
+  margin: 0.85rem 0 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--os-rule-strong);
+  background: rgba(182, 154, 96, 0.08);
+}
+
+.os-journal-conflict-server {
+  margin: 0.75rem 0;
+}
+
+.os-journal-conflict-pre {
+  white-space: pre-wrap;
+  font-family: var(--font-os-source-serif), Georgia, serif;
+  font-size: 0.95em;
+  line-height: 1.55;
+  margin: 0.65rem 0 0;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.os-preview-reset {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.85rem;
+  align-items: center;
+}
+
+.os-journal-save:hover,
+.os-journal-delete:hover,
+.os-journal-cancel:hover {
+  border-color: var(--os-gold);
+  color: var(--os-eternity);
+}
+
+.os-journal-save:disabled,
+.os-journal-delete:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .os-journal-area {
   display: block;
   width: 100%;
@@ -1017,7 +1270,8 @@
   border: 1px solid var(--os-earth);
   background: transparent;
   color: var(--os-earth);
-  padding: 0.65rem 1.1rem;
+  padding: 0.75rem 1.15rem;
+  min-height: 2.75rem;
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1329,15 +1583,17 @@
   --os-eternity: #141b22;
   --os-parchment: #f4f0e8;
   --os-gold: #b69a60;
+  --os-gold-ink: #7a6540;
   --os-earth: #763b35;
   --os-graphite: #343638;
-  --os-ash: #8d9398;
+  --os-ash: #595f64;
   --os-rule: rgba(52, 54, 56, 0.14);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--os-parchment);
   color: var(--os-graphite);
+  overflow-x: clip;
 }
 
 .os-publication-main {
@@ -1373,7 +1629,7 @@
 }
 
 .os-site-wordmark:hover {
-  color: var(--os-gold);
+  color: var(--os-earth);
 }
 
 .os-site-menu-toggle {
@@ -1384,7 +1640,8 @@
   border: 1px solid var(--os-rule);
   background: transparent;
   color: var(--os-graphite);
-  padding: 0.45rem 0.7rem;
+  padding: 0.65rem 0.85rem;
+  min-height: 2.75rem;
   cursor: pointer;
 }
 
@@ -1503,6 +1760,352 @@
   padding-top: 1rem;
 }
 
+/* —— Explore the Story catalog —— */
+.os-explore-hero {
+  text-align: center;
+  padding: 3.5rem 1.25rem 1.5rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.os-explore-hero .os-hero-kicker {
+  color: var(--os-gold-ink);
+}
+
+.os-explore-title {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  line-height: 1.15;
+  color: var(--os-eternity);
+  margin: 0.65rem 0 0;
+}
+
+.os-explore-tagline {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--os-earth);
+  margin: 1rem 0 0;
+}
+
+.os-explore-intro {
+  font-family: var(--font-os-source), "Source Serif 4", Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--os-graphite);
+  margin: 1.15rem 0 0;
+}
+
+.os-explore-body {
+  padding-bottom: 3rem;
+}
+
+.os-explore-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2.75rem;
+}
+
+.os-explore-item {
+  display: grid;
+  gap: 1.35rem;
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid var(--os-rule);
+}
+
+@media (min-width: 720px) {
+  .os-explore-item {
+    grid-template-columns: minmax(10rem, 14rem) 1fr;
+    align-items: start;
+    gap: 1.75rem;
+  }
+}
+
+.os-explore-item-media {
+  width: 100%;
+}
+
+.os-explore-cover-fallback {
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  max-width: 14rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  background:
+    linear-gradient(165deg, rgba(20, 27, 34, 0.94), rgba(20, 27, 34, 0.82)),
+    radial-gradient(ellipse at 30% 20%, rgba(182, 154, 96, 0.18), transparent 55%);
+  border: 1px solid rgba(182, 154, 96, 0.35);
+  color: var(--os-parchment);
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.os-explore-cover-fallback-part {
+  font-family: var(--font-os-cinzel), Cinzel, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  color: var(--os-gold);
+  text-transform: uppercase;
+}
+
+.os-explore-cover-fallback-mark {
+  font-family: var(--font-os-cinzel), Cinzel, serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.28em;
+  color: rgba(244, 240, 232, 0.72);
+}
+
+.os-explore-part-label {
+  font-family: var(--font-os-cinzel), Cinzel, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--os-gold-ink);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.os-explore-part-title {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  line-height: 1.2;
+  color: var(--os-eternity);
+  margin: 0.45rem 0 0;
+}
+
+.os-explore-part-desc {
+  font-family: var(--font-os-source), "Source Serif 4", Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--os-graphite);
+  margin: 0.85rem 0 0;
+}
+
+.os-explore-part-meta {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: var(--os-ash);
+  margin: 0.85rem 0 0;
+}
+
+.os-explore-cta {
+  margin-top: 1.15rem;
+}
+
+.os-explore-empty {
+  text-align: center;
+  padding: 1.5rem 0 2rem;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.os-explore-empty-title {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+  color: var(--os-eternity);
+  margin: 0;
+}
+
+.os-explore-empty-copy {
+  font-family: var(--font-os-source), "Source Serif 4", Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--os-graphite);
+  margin: 1.15rem 0 0;
+}
+
+.os-explore-empty-home {
+  margin: 1.75rem 0 0;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.os-explore-empty-home a {
+  color: var(--os-earth);
+  text-decoration: none;
+  border-bottom: 1px solid var(--os-rule);
+}
+
+/* —— MY ACCOUNT —— */
+.os-account-page {
+  max-width: 40rem;
+}
+
+.os-account-banner {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--os-rule);
+}
+
+.os-account-banner--ok {
+  color: var(--os-earth);
+}
+
+.os-account-banner--err {
+  color: var(--os-earth);
+  border-bottom-color: rgba(118, 59, 53, 0.35);
+}
+
+.os-account-label {
+  display: block;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--os-ash);
+  margin: 1rem 0 0.4rem;
+}
+
+.os-account-input {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 1rem;
+  color: var(--os-graphite);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--os-rule-strong);
+  border-radius: 0;
+  padding: 0.45rem 0;
+}
+
+.os-account-input:focus {
+  outline: none;
+  border-bottom-color: var(--os-gold);
+}
+
+.os-account-mono {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.95rem;
+}
+
+.os-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.85rem;
+  margin-top: 1.15rem;
+  align-items: center;
+}
+
+.os-account-rule {
+  border: none;
+  border-top: 1px solid var(--os-rule);
+  margin: 1.75rem 0 0.5rem;
+}
+
+.os-account-session-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.os-account-session {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--os-rule);
+  align-items: center;
+}
+
+.os-account-session-title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--os-eternity);
+}
+
+.os-account-fieldset {
+  border: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.os-account-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.95rem;
+  margin: 0.4rem 0;
+  color: var(--os-graphite);
+}
+
+.os-account-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.os-account-inline .os-account-input {
+  max-width: 10rem;
+}
+
+.os-cta-danger {
+  background: transparent;
+  color: var(--os-earth);
+  border: 1px solid rgba(118, 59, 53, 0.45);
+}
+
+.os-cta-danger:hover {
+  background: rgba(118, 59, 53, 0.08);
+  color: var(--os-earth);
+}
+
+.os-cta-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.os-privacy-prose {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.os-privacy-prose h2 {
+  font-family: var(--font-os-cinzel), Cinzel, "Times New Roman", serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  color: var(--os-eternity);
+  margin: 2rem 0 0.65rem;
+}
+
+.os-privacy-prose p,
+.os-privacy-prose li {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--os-graphite);
+}
+
+.os-privacy-prose ul {
+  padding-left: 1.15rem;
+  margin: 0.5rem 0 0;
+}
+
+.os-privacy-draft-note {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: var(--os-ash);
+  border-top: 1px solid var(--os-rule);
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
 .one-story-publication .sr-only {
   position: absolute;
   width: 1px;
@@ -1513,4 +2116,253 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* —— Engaging with the Story (reader guide) —— */
+
+.os-engage-hero {
+  text-align: center;
+  padding: 3.5rem 1.25rem 2rem;
+  border-bottom: 1px solid var(--os-rule);
+}
+
+.os-engage-title {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 600;
+  color: var(--os-eternity);
+  margin: 0.5rem 0 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.os-engage-tagline {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1.2rem, 2.8vw, 1.45rem);
+  font-style: italic;
+  color: var(--os-earth);
+  margin: 0 auto;
+  max-width: 28rem;
+  line-height: 1.45;
+}
+
+.os-engage-body {
+  padding-top: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+.os-engage-intro {
+  max-width: var(--os-max-read);
+  margin: 0 auto 2.75rem;
+}
+
+.os-engage-intro p {
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 1.05em;
+  line-height: 1.75;
+  color: var(--os-graphite);
+  margin: 0 0 1.15em;
+}
+
+.os-engage-intro p:last-child {
+  margin-bottom: 0;
+}
+
+.os-engage-elements {
+  max-width: var(--os-max-read);
+  margin: 0 auto;
+}
+
+.os-engage-element {
+  padding: 2rem 0;
+  border-top: 1px solid var(--os-rule);
+}
+
+.os-engage-element:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.os-engage-element-name {
+  font-family: var(--font-os-cinzel), Cinzel, "Times New Roman", serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--os-gold-ink);
+  margin: 0 0 0.55rem;
+}
+
+.os-engage-element-purpose {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  font-style: italic;
+  color: var(--os-eternity);
+  margin: 0 0 0.85rem;
+  line-height: 1.35;
+}
+
+.os-engage-element-body {
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 1.05em;
+  line-height: 1.75;
+  color: var(--os-graphite);
+  margin: 0;
+}
+
+.os-engage-closing {
+  max-width: 34rem;
+  margin: 3.5rem auto 2rem;
+  padding: 2rem 0.75rem;
+  text-align: center;
+  border-top: 1px solid var(--os-rule-strong);
+  border-bottom: 1px solid var(--os-rule-strong);
+}
+
+.os-engage-closing-statement {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: var(--os-thought-size);
+  font-weight: 700;
+  line-height: var(--os-thought-lh);
+  color: var(--os-eternity);
+  margin: 0;
+}
+
+.os-engage-closing-tagline {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--os-earth);
+  margin: 1.25rem 0 0;
+}
+
+.os-engage-invite {
+  max-width: 40rem;
+  margin: 2.5rem auto 2rem;
+  padding: 0 1.25rem;
+  text-align: center;
+}
+
+.os-engage-invite-body {
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 1.02em;
+  line-height: 1.7;
+  color: var(--os-graphite);
+  margin: 0.65rem auto 1rem;
+  max-width: 36rem;
+}
+
+.os-engage-invite-link {
+  margin: 0;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.95rem;
+}
+
+.os-engage-disclosure {
+  max-width: var(--os-max-read);
+  margin: 0 auto 1.75rem;
+  border-top: 1px solid var(--os-rule);
+  border-bottom: 1px solid var(--os-rule);
+}
+
+.os-engage-disclosure-summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 0.15rem;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+  color: var(--os-earth);
+  font-weight: 500;
+}
+
+.os-engage-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.os-engage-disclosure-summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.55rem;
+  border-right: 1.5px solid var(--os-gold-ink);
+  border-bottom: 1.5px solid var(--os-gold-ink);
+  transform: rotate(-45deg);
+  vertical-align: 0.15em;
+  transition: transform 0.15s ease;
+}
+
+.os-engage-disclosure[open] .os-engage-disclosure-summary::before {
+  transform: rotate(45deg);
+  vertical-align: 0.05em;
+}
+
+.os-engage-disclosure-summary:focus-visible {
+  outline: 2px solid var(--os-earth);
+  outline-offset: 3px;
+}
+
+.os-engage-disclosure-panel {
+  padding: 0 0.15rem 1.1rem;
+}
+
+.os-engage-disclosure-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.os-engage-disclosure-list li {
+  font-family: var(--font-os-source-serif), "Source Serif 4", Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--os-graphite);
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--os-rule);
+}
+
+.os-engage-disclosure-list li:first-child {
+  border-top: none;
+}
+
+.os-engage-disclosure-name {
+  font-family: var(--font-os-cinzel), Cinzel, "Times New Roman", serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--os-gold-ink);
+  font-weight: 500;
+}
+
+.os-engage-disclosure-purpose {
+  font-family: var(--font-os-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  color: var(--os-eternity);
+}
+
+.os-engage-disclosure-link {
+  margin: 0.85rem 0 0;
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.os-engage-disclosure-link a {
+  color: var(--os-earth);
+}
+
+@media (max-width: 639px) {
+  .os-engage-hero {
+    padding: 2.5rem 1rem 1.5rem;
+  }
+
+  .os-engage-element {
+    padding: 1.65rem 0;
+  }
+
+  .os-engage-closing {
+    margin-top: 2.5rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
 }

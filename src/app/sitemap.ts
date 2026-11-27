@@ -8,6 +8,8 @@ import {
 } from "@/lib/one-story/seo-surface";
 import {
   absoluteOneStoryCanonicalDayUrl,
+  absoluteOneStoryCanonicalEngagingUrl,
+  absoluteOneStoryCanonicalExploreUrl,
   absoluteOneStoryCanonicalHomeUrl,
   absoluteOneStoryCanonicalPartUrl,
   getOneStorySeoOrigin,
@@ -16,12 +18,16 @@ import {
 async function oneStoryPublicationEntries(): Promise<MetadataRoute.Sitemap> {
   const oneStorySeoOrigin = getOneStorySeoOrigin();
   const oneStoryHome = absoluteOneStoryCanonicalHomeUrl();
+  const exploreUrl = absoluteOneStoryCanonicalExploreUrl();
+  const engagingUrl = absoluteOneStoryCanonicalEngagingUrl();
   const aboutUrl = oneStorySeoOrigin
     ? `${oneStorySeoOrigin}/about`
     : `${getZoamSiteBase()}/one-story/about`;
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: oneStoryHome, changeFrequency: "weekly", priority: 0.9 },
+    { url: exploreUrl, changeFrequency: "weekly", priority: 0.85 },
+    { url: engagingUrl, changeFrequency: "monthly", priority: 0.55 },
     { url: aboutUrl, changeFrequency: "monthly", priority: 0.5 },
   ];
 

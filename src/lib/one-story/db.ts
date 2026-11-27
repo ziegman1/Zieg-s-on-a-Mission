@@ -212,9 +212,23 @@ export async function listPublishedParts(): Promise<OneStoryPartRecord[]> {
   const rows = await prisma.oneStoryPart.findMany({
     where: { status: "PUBLISHED" },
     orderBy: [{ sortOrder: "asc" }, { partNumber: "asc" }],
-    include: { _count: { select: { devotions: true } } },
+    include: {
+      _count: {
+        select: {
+          // Public catalog must never count unpublished devotionals.
+          devotions: { where: { status: "PUBLISHED" } },
+        },
+      },
+    },
   });
-  return rows.map(toPartRecord);
+  return rows.map((row) => {
+    const record = toPartRecord(row);
+    return {
+      ...record,
+      publishedDevotionCount: row._count.devotions,
+      devotionCount: row._count.devotions,
+    };
+  });
 }
 
 export async function getPartById(id: string): Promise<OneStoryPartRecord | null> {

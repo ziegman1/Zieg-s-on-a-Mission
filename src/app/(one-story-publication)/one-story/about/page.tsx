@@ -5,9 +5,11 @@ import {
   getOneStorySeoOrigin,
   getZoamPublicOrigin,
   oneStoryAboutHref,
+  oneStoryEngagingHref,
   oneStoryHomePath,
 } from "@/lib/one-story/site";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
+import { OneStoryEngageInvite } from "@/components/one-story/one-story-engage-invite";
 import "@/components/one-story/one-story.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -59,6 +61,7 @@ export default async function OneStoryAboutPage() {
             Extended about copy and contact details await owner approval.
           </p>
         </div>
+        <OneStoryEngageInvite guideHref={oneStoryEngagingHref(surface)} />
         <nav className="os-nav" aria-label="About navigation">
           <Link href={oneStoryHomePath(surface)}>← ONE STORY home</Link>
         </nav>

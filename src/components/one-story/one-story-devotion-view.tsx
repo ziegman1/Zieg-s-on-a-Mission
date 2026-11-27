@@ -1,11 +1,20 @@
 import Link from "next/link";
-import { formatDayNumber, oneStoryDayPath, oneStoryPartPath } from "@/lib/one-story/day-url";
+import { formatDayNumber } from "@/lib/one-story/day-url";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
+import {
+  buildOneStoryDayHref,
+  buildOneStoryPartHref,
+} from "@/lib/one-story/nav-routes";
+import { formatPartHeading } from "@/lib/one-story/roman";
 import { oneStorySectionLabel } from "@/lib/one-story/section-labels";
+import type { JournalEntryView } from "@/lib/one-story/journal/types";
 import type { OneStoryRenderedSection, OneStoryStructuredContent } from "@/lib/one-story/render";
 import type { OneStoryPartRecord } from "@/lib/one-story/types";
+import { OneStoryBookmarkControl } from "./one-story-bookmark-control";
+import { OneStoryEngageDisclosure } from "./one-story-engage-disclosure";
+import { OneStoryMarkComplete } from "./one-story-mark-complete";
 import { OneStoryMarkCompletePrototype } from "./one-story-mark-complete-prototype";
-import { OneStoryMyResponsePrototype } from "./one-story-my-response-prototype";
+import { OneStoryMyResponse, type MyResponseMode } from "./one-story-my-response";
 import { OneStoryPreviewBanner } from "./one-story-preview-banner";
 import { OneStoryReadingSize } from "./one-story-reading-size";
 import { OneStoryShareControls } from "./one-story-share-controls";
@@ -22,14 +31,36 @@ type Props = {
   prevTitle?: string | null;
   nextTitle?: string | null;
   mode?: OneStoryViewMode;
-  dayHref?: (day: number) => string;
-  partHref?: (slug: string) => string;
+  /** Serializable day URL base (avoids server→client function props). */
+  dayBase?: string;
+  /** Serializable part URL base. */
+  partBase?: string;
   homeHref?: string;
+  exploreHref?: string;
+  /** Engaging with the Story guide (public or admin preview). */
+  engagingHref?: string;
   editHref?: string;
   statusLabel?: string;
   /** Discreet link when part music is available. */
   listenHref?: string | null;
   listenLabel?: string | null;
+  /** When set, renders MY RESPONSE between THE RESPONSE and THE PRAYER. */
+  myResponse?: {
+    devotionId: string;
+    mode: MyResponseMode;
+    signInHref?: string;
+    initialEntry?: JournalEntryView | null;
+  } | null;
+  /** Progress + bookmarks when MY JOURNEY is enabled (or admin preview). */
+  personal?: {
+    devotionId: string;
+    completed: boolean;
+    bookmarked: boolean;
+    mode: "editor" | "guest" | "preview";
+    signInHref?: string;
+    progressApiPath?: string;
+    bookmarkApiPath?: string;
+  } | null;
 };
 
 export function OneStoryDevotionView({
@@ -41,16 +72,23 @@ export function OneStoryDevotionView({
   prevTitle,
   nextTitle,
   mode = "public",
-  dayHref = oneStoryDayPath,
-  partHref = oneStoryPartPath,
+  dayBase = "/one-story/day",
+  partBase = "/one-story/parts",
   homeHref = "/one-story",
+  exploreHref = "/one-story/explore",
+  engagingHref = "/one-story/engaging-with-the-story",
   editHref,
   statusLabel,
   listenHref = null,
   listenLabel = null,
+  myResponse = null,
+  personal = null,
 }: Props) {
   const isPreview = mode === "preview";
   const dayPadded = formatDayNumber(content.dayNumber);
+  const partIndexHref = part ? buildOneStoryPartHref(partBase, part.slug) : null;
+  const prevHref = prevDay != null ? buildOneStoryDayHref(dayBase, prevDay) : null;
+  const nextHref = nextDay != null ? buildOneStoryDayHref(dayBase, nextDay) : null;
 
   const beforeMyResponse: OneStoryRenderedSection[] = [];
   const afterMyResponse: OneStoryRenderedSection[] = [];
@@ -97,7 +135,7 @@ export function OneStoryDevotionView({
           <p className="os-devotion-wordmark">ONE STORY</p>
           {part ? (
             <p className="os-devotion-part">
-              Part {part.partNumber}: {part.title}
+              {formatPartHeading(part.partNumber)}: {part.title}
             </p>
           ) : null}
           <p className="os-devotion-day">Day {dayPadded}</p>
@@ -111,6 +149,15 @@ export function OneStoryDevotionView({
 
         <div className="os-toolbar os-toolbar-top">
           <OneStoryReadingSize />
+          {personal ? (
+            <OneStoryBookmarkControl
+              devotionId={personal.devotionId}
+              initiallyBookmarked={personal.bookmarked}
+              mode={personal.mode}
+              signInHref={personal.signInHref}
+              apiPath={personal.bookmarkApiPath}
+            />
+          ) : null}
           <OneStoryShareControls
             path={content.path}
             title={content.title}
@@ -119,17 +166,38 @@ export function OneStoryDevotionView({
           />
         </div>
 
+        <OneStoryEngageDisclosure guideHref={engagingHref} />
+
         {beforeMyResponse.map(renderSection)}
 
-        {isPreview ? <OneStoryMyResponsePrototype dayLabel={dayPadded} /> : null}
+        {myResponse ? (
+          <OneStoryMyResponse
+            devotionId={myResponse.devotionId}
+            dayLabel={dayPadded}
+            mode={myResponse.mode}
+            signInHref={myResponse.signInHref}
+            initialEntry={myResponse.initialEntry}
+          />
+        ) : null}
 
         {afterMyResponse.map(renderSection)}
 
-        {isPreview ? <OneStoryMarkCompletePrototype dayLabel={dayPadded} /> : null}
+        {personal && personal.mode !== "guest" ? (
+          <OneStoryMarkComplete
+            devotionId={personal.devotionId}
+            dayLabel={dayPadded}
+            initiallyComplete={personal.completed}
+            dayBase={dayBase}
+            mode={personal.mode === "preview" ? "preview" : "live"}
+            apiPath={personal.progressApiPath}
+          />
+        ) : isPreview && !personal ? (
+          <OneStoryMarkCompletePrototype dayLabel={dayPadded} />
+        ) : null}
 
         <nav className="os-day-nav" aria-label="Adjacent days">
-          {prevDay ? (
-            <Link href={dayHref(prevDay)} className="os-day-nav-link os-day-nav-prev">
+          {prevHref && prevDay != null ? (
+            <Link href={prevHref} className="os-day-nav-link os-day-nav-prev">
               <span className="os-day-nav-dir">Previous</span>
               <span className="os-day-nav-day">Day {formatDayNumber(prevDay)}</span>
               {prevTitle ? <span className="os-day-nav-title">{prevTitle}</span> : null}
@@ -137,8 +205,8 @@ export function OneStoryDevotionView({
           ) : (
             <span className="os-day-nav-link is-empty" aria-hidden="true" />
           )}
-          {nextDay ? (
-            <Link href={dayHref(nextDay)} className="os-day-nav-link os-day-nav-next">
+          {nextHref && nextDay != null ? (
+            <Link href={nextHref} className="os-day-nav-link os-day-nav-next">
               <span className="os-day-nav-dir">Next</span>
               <span className="os-day-nav-day">Day {formatDayNumber(nextDay)}</span>
               {nextTitle ? <span className="os-day-nav-title">{nextTitle}</span> : null}
@@ -149,7 +217,10 @@ export function OneStoryDevotionView({
         </nav>
 
         <nav className="os-nav" aria-label="Devotion navigation">
-          {part ? <Link href={partHref(part.slug)}>Return to part</Link> : null}
+          {partIndexHref ? (
+            <Link href={partIndexHref}>Return to part index</Link>
+          ) : null}
+          <Link href={exploreHref}>Explore the Story</Link>
           <Link href={homeHref}>ONE STORY home</Link>
           {isPreview ? (
             <Link href="/admin/one-story/preview/journey">My Journey preview</Link>

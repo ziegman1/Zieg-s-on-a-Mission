@@ -1088,3 +1088,316 @@ model OneStoryDevotion {
   @@index([status, updatedAt(sort: Desc)])
   @@map("one_story_devotions")
 }
+
+/// Isolated ONE STORY reader identity (passwordless). Not the ZOAM `User` table —
+/// magic-link sessions never share Auth.js / ADMIN / STAFF / CUSTOMER cookies or roles.
+/// The same email may exist on both `User` and `OneStoryReader` with no linking or shared permissions.
+model OneStoryReader {
+  id              String    @id @default(cuid())
+  email           String
+  emailNormalized String    @unique @map("email_normalized")
+  name            String?
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions            OneStoryReaderSession[]
+  journalEntries      OneStoryJournalEntry[]
+  progress            OneStoryReaderProgress[]
+  bookmarks           OneStoryReaderBookmark[]
+  emailChangeChallenges OneStoryReaderEmailChangeChallenge[]
+
+  @@index([createdAt])
+  @@map("one_story_readers")
+}
+
+/// Server-side reader sessions for revocation (cookie carries signed sid only).
+model OneStoryReaderSession {
+  id        String    @id @default(cuid())
+  readerId  String    @map("reader_id")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Approximate last activity (coarsened; never precise location).
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  /// Fresh-auth window for sensitive account operations (export/delete/email change).
+  freshUntil DateTime? @map("fresh_until") @db.Timestamptz(6)
+  /// Hashed request IP at creation (optional; never raw IP).
+  createdIpHash String? @map("created_ip_hash")
+  /// Coarse user-agent class for session list display (never a fingerprint).
+  userAgentHint String? @map("user_agent_hint")
+
+  reader OneStoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@index([readerId, revokedAt])
+  @@index([expiresAt])
+  @@map("one_story_reader_sessions")
+}
+
+/// Pending email-change verification (hashed token; never grants ZOAM access).
+model OneStoryReaderEmailChangeChallenge {
+  id                 String    @id @default(cuid())
+  readerId           String    @map("reader_id")
+  newEmail           String    @map("new_email")
+  newEmailNormalized String    @map("new_email_normalized")
+  tokenHash          String    @unique @map("token_hash")
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt         DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reader OneStoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@index([readerId, createdAt])
+  @@index([expiresAt])
+  @@map("one_story_reader_email_change_challenges")
+}
+
+/// Single-use hashed magic-link challenges for ONE STORY readers.
+model OneStoryReaderAuthChallenge {
+  id              String    @id @default(cuid())
+  emailNormalized String    @map("email_normalized")
+  tokenHash       String    @unique @map("token_hash")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt      DateTime? @map("consumed_at") @db.Timestamptz(6)
+  /** Optional abuse/supersede marker — never used to mirror ZOAM roles. */
+  blockedReason   String?   @map("blocked_reason")
+  requestIpHash   String?   @map("request_ip_hash")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([emailNormalized, createdAt])
+  @@index([expiresAt])
+  @@map("one_story_reader_auth_challenges")
+}
+
+/// Durable distributed rate-limit buckets (Vercel serverless–safe).
+model OneStoryReaderAuthRateBucket {
+  bucketKey    String   @id @map("bucket_key")
+  count        Int      @default(0)
+  windowEndsAt DateTime @map("window_ends_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([windowEndsAt])
+  @@map("one_story_reader_auth_rate_buckets")
+}
+
+/// Private encrypted MY RESPONSE journal entry (one per reader per devotion).
+/// Plaintext is never stored — only AES-256-GCM ciphertext + nonce + auth tag.
+model OneStoryJournalEntry {
+  id         String   @id @default(cuid())
+  readerId   String   @map("reader_id")
+  devotionId String   @map("devotion_id")
+  /// AES-256-GCM ciphertext (UTF-8 plaintext encrypted).
+  ciphertext Bytes
+  /// 12-byte GCM nonce (unique per encryption under a given key).
+  nonce      Bytes
+  /// 16-byte GCM authentication tag.
+  authTag    Bytes    @map("auth_tag")
+  keyVersion Int      @map("key_version")
+  /// Optimistic concurrency / revision token for autosave conflict detection.
+  revision   Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reader OneStoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@unique([readerId, devotionId])
+  @@index([readerId, updatedAt(sort: Desc)])
+  @@index([devotionId])
+  @@map("one_story_journal_entries")
+}
+
+/// Explicit reading progress per reader per devotion (never inferred from open/scroll/journal).
+model OneStoryReaderProgress {
+  id             String    @id @default(cuid())
+  readerId       String    @map("reader_id")
+  devotionId     String    @map("devotion_id")
+  firstOpenedAt  DateTime? @map("first_opened_at") @db.Timestamptz(6)
+  lastOpenedAt   DateTime? @map("last_opened_at") @db.Timestamptz(6)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reader OneStoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@unique([readerId, devotionId])
+  @@index([readerId, completedAt])
+  @@index([devotionId])
+  @@map("one_story_reader_progress")
+}
+
+/// Personal bookmarks — independent of journal entries and completion.
+model OneStoryReaderBookmark {
+  id         String   @id @default(cuid())
+  readerId   String   @map("reader_id")
+  devotionId String   @map("devotion_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reader OneStoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@unique([readerId, devotionId])
+  @@index([readerId, createdAt(sort: Desc)])
+  @@index([devotionId])
+  @@map("one_story_reader_bookmarks")
+}
+
+/// Independent daily-devotional email subscription.
+/// Not linked to OneStoryReader or ZOAM User — same email may exist in all three without merging.
+enum OneStorySubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  UNSUBSCRIBED
+  SUPPRESSED
+}
+
+model OneStorySubscription {
+  id               String                     @id @default(cuid())
+  email            String
+  emailNormalized  String                     @unique @map("email_normalized")
+  firstName        String?                    @map("first_name")
+  status           OneStorySubscriptionStatus @default(PENDING)
+  /// When the subscriber checked explicit daily-email consent (request time).
+  consentAt        DateTime?                  @map("consent_at") @db.Timestamptz(6)
+  consentSource    String?                    @map("consent_source")
+  /// Stable consent copy version (e.g. "daily-v1").
+  consentVersion   String?                    @map("consent_version")
+  /// Exact consent wording accepted (audit).
+  consentWording   String?                    @map("consent_wording") @db.Text
+  confirmedAt      DateTime?                  @map("confirmed_at") @db.Timestamptz(6)
+  /// Next narrative day to deliver (starts at 1). Independent of reader progress.
+  nextDayNumber    Int                        @default(1) @map("next_day_number")
+  lastDeliveredDay Int?                       @map("last_delivered_day")
+  lastDeliveredAt  DateTime?                  @map("last_delivered_at") @db.Timestamptz(6)
+  /// Earliest time the next scheduled send may run (America/New_York aware in scheduler).
+  nextEligibleAt   DateTime?                  @map("next_eligible_at") @db.Timestamptz(6)
+  pausedAt         DateTime?                  @map("paused_at") @db.Timestamptz(6)
+  unsubscribedAt   DateTime?                  @map("unsubscribed_at") @db.Timestamptz(6)
+  suppressedAt     DateTime?                  @map("suppressed_at") @db.Timestamptz(6)
+  suppressReason   String?                    @map("suppress_reason")
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  confirmChallenges OneStorySubscriptionConfirmChallenge[]
+  manageTokens      OneStorySubscriptionManageToken[]
+  deliveries        OneStoryDevotionalDelivery[]
+
+  @@index([status, nextEligibleAt])
+  @@index([status, nextDayNumber])
+  @@index([createdAt])
+  @@map("one_story_subscriptions")
+}
+
+/// Logical per-subscriber per-day email delivery attempt ledger (Phase 5B).
+/// Cursor advances on provider ACCEPTANCE only — not inbox delivery confirmation.
+enum OneStoryDeliveryState {
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  DELIVERED
+  RETRYABLE_FAILURE
+  PERMANENT_FAILURE
+  AMBIGUOUS
+  CANCELLED
+}
+
+model OneStoryDevotionalDelivery {
+  id                    String               @id @default(cuid())
+  subscriptionId        String               @map("subscription_id")
+  devotionId            String               @map("devotion_id")
+  dayNumber             Int                  @map("day_number")
+  /// Eastern calendar date key YYYY-MM-DD for the intended send day.
+  intendedEasternDate   String               @map("intended_eastern_date")
+  state                 OneStoryDeliveryState @default(QUEUED)
+  attemptCount          Int                  @default(0) @map("attempt_count")
+  /// Stable across retries: os-devotion:{subscriptionId}:{dayNumber}
+  idempotencyKey        String               @unique @map("idempotency_key")
+  providerMessageId     String?              @map("provider_message_id")
+  claimedAt             DateTime?            @map("claimed_at") @db.Timestamptz(6)
+  leaseExpiresAt        DateTime?            @map("lease_expires_at") @db.Timestamptz(6)
+  providerAcceptedAt    DateTime?            @map("provider_accepted_at") @db.Timestamptz(6)
+  deliveredAt           DateTime?            @map("delivered_at") @db.Timestamptz(6)
+  failureCategory       String?              @map("failure_category")
+  failureDetail         String?              @map("failure_detail")
+  nextRetryAt           DateTime?            @map("next_retry_at") @db.Timestamptz(6)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscription OneStorySubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, dayNumber])
+  @@index([state, nextRetryAt])
+  @@index([state, leaseExpiresAt])
+  @@index([intendedEasternDate, state])
+  @@index([providerMessageId])
+  @@index([subscriptionId, state])
+  @@map("one_story_devotional_deliveries")
+}
+
+/// Scheduler run history for operational visibility (no email payloads).
+model OneStoryDeliverySchedulerRun {
+  id              String    @id @default(cuid())
+  startedAt       DateTime  @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime? @map("finished_at") @db.Timestamptz(6)
+  success         Boolean   @default(false)
+  claimed         Int       @default(0)
+  accepted        Int       @default(0)
+  failed          Int       @default(0)
+  skipped         Int       @default(0)
+  ambiguous       Int       @default(0)
+  durationMs      Int?      @map("duration_ms")
+  errorSummary    String?   @map("error_summary")
+  simulated       Boolean   @default(false)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([startedAt(sort: Desc)])
+  @@map("one_story_delivery_scheduler_runs")
+}
+
+/// Resend webhook event dedupe / replay protection.
+model OneStoryResendWebhookEvent {
+  id              String    @id @default(cuid())
+  providerEventId String    @unique @map("provider_event_id")
+  eventType       String    @map("event_type")
+  providerMessageId String? @map("provider_message_id")
+  processedAt     DateTime  @default(now()) @map("processed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([providerMessageId])
+  @@index([createdAt])
+  @@map("one_story_resend_webhook_events")
+}
+
+/// Double opt-in confirmation challenge (hashed single-use token).
+model OneStorySubscriptionConfirmChallenge {
+  id             String    @id @default(cuid())
+  subscriptionId String    @map("subscription_id")
+  tokenHash      String    @unique @map("token_hash")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(6)
+  requestIpHash  String?   @map("request_ip_hash")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscription OneStorySubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+  @@index([expiresAt])
+  @@map("one_story_subscription_confirm_challenges")
+}
+
+/// Purpose-scoped management / unsubscribe tokens (hashed; never grant reader/journal/admin access).
+model OneStorySubscriptionManageToken {
+  id             String    @id @default(cuid())
+  subscriptionId String    @map("subscription_id")
+  /// CONFIRM_RESEND | MANAGE | UNSUBSCRIBE | REACTIVATE
+  purpose        String
+  tokenHash      String    @unique @map("token_hash")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscription OneStorySubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("one_story_subscription_manage_tokens")
+}

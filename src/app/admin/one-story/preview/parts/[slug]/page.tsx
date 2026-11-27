@@ -40,8 +40,9 @@ export default async function OneStoryPartPreviewPage({
       days={days}
       beginHref={beginHref}
       mode="preview"
-      dayHref={(day) => `/admin/one-story/preview/day/${formatDayNumber(day)}`}
+      dayBase="/admin/one-story/preview/day"
       homeHref="/admin/one-story/preview"
+      exploreHref="/admin/one-story/preview/explore"
       editHref="/admin/one-story/parts"
       media={media}
     />

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { formatDayNumber } from "@/lib/one-story/day-url";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
+import {
+  buildOneStoryDayHref,
+  oneStoryNavRoutesForSurface,
+} from "@/lib/one-story/nav-routes";
 import type { OneStoryPartMediaView } from "@/lib/one-story/part-media-types";
 import type { OneStorySurface } from "@/lib/one-story/site";
-import {
-  oneStoryDayHref,
-  oneStoryHomePath,
-} from "@/lib/one-story/site";
+import { formatPartRomanLabel } from "@/lib/one-story/roman";
 import type { OneStoryDevotionRecord, OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryAudioPlayer } from "./one-story-audio-player";
 import { OneStoryCover } from "./one-story-cover";
@@ -23,8 +24,10 @@ type Props = {
   beginHref: string | null;
   mode?: OneStoryViewMode;
   surface?: OneStorySurface;
-  dayHref?: (day: number) => string;
+  /** Serializable day URL base (avoids server→client function props). */
+  dayBase?: string;
   homeHref?: string;
+  exploreHref?: string;
   editHref?: string;
   media?: OneStoryPartMediaView | null;
 };
@@ -35,14 +38,17 @@ export function OneStoryPartView({
   beginHref,
   mode = "public",
   surface = "zoam",
-  dayHref,
+  dayBase,
   homeHref,
+  exploreHref,
   editHref,
   media = null,
 }: Props) {
   const isPreview = mode === "preview";
-  const resolveDay = dayHref ?? ((day: number) => oneStoryDayHref(day, surface));
-  const home = homeHref ?? oneStoryHomePath(surface);
+  const routes = oneStoryNavRoutesForSurface(surface);
+  const resolvedDayBase = dayBase ?? routes.dayBase;
+  const home = homeHref ?? routes.home;
+  const explore = exploreHref ?? routes.explore;
   const coverSrc = media?.coverSrc ?? part.coverImageUrl;
   const coverAlt = media?.coverAlt ?? `${part.title} cover artwork`;
   const coverAspect = media?.coverAspect ?? "auto";
@@ -62,7 +68,7 @@ export function OneStoryPartView({
       <header className="os-part-hero">
         <div className="os-part-hero-inner">
           <p className="os-wordmark">ONE STORY</p>
-          <p className="os-part-number">Part {part.partNumber}</p>
+          <p className="os-part-number">{formatPartRomanLabel(part.partNumber)}</p>
           <h1 className="os-part-title">{part.title}</h1>
 
           {coverSrc ? (
@@ -113,7 +119,7 @@ export function OneStoryPartView({
 
           {beginHref ? (
             <Link href={beginHref} className="os-cta">
-              Begin Part
+              Begin the Journey
             </Link>
           ) : (
             <p className="os-empty-note" style={{ color: "var(--os-ash)" }}>
@@ -136,7 +142,7 @@ export function OneStoryPartView({
             <ol className="os-day-index">
               {days.map((d) => (
                 <li key={d.id}>
-                  <Link href={resolveDay(d.dayNumber)}>
+                  <Link href={buildOneStoryDayHref(resolvedDayBase, d.dayNumber)}>
                     <span className="os-day-index-num">{formatDayNumber(d.dayNumber)}</span>
                     <span>{d.title}</span>
                   </Link>
@@ -147,7 +153,8 @@ export function OneStoryPartView({
         </section>
 
         <nav className="os-nav" aria-label="Part navigation">
-          <Link href={home}>← ONE STORY home</Link>
+          <Link href={explore}>← Explore the Story</Link>
+          <Link href={home}>ONE STORY home</Link>
         </nav>
       </div>
     </div>

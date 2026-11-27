@@ -1,83 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { OneStorySurface } from "@/lib/one-story/site";
+import { oneStoryHomePath } from "@/lib/one-story/site";
 import {
-  oneStoryAboutHref,
-  oneStoryHomePath,
-  oneStoryJourneyHref,
-  oneStorySignInHref,
-  oneStorySubscribeHref,
-} from "@/lib/one-story/site";
+  defaultOneStoryNavItems,
+  inferOneStoryActiveNavId,
+  type OneStoryNavItem,
+} from "@/lib/one-story/nav-items";
 
-export type OneStoryNavItem = {
-  id: string;
-  label: string;
-  href?: string;
-  available: boolean;
-  note?: string;
-};
+export type { OneStoryNavItem };
+export { defaultOneStoryNavItems };
 
 type Props = {
   surface?: OneStorySurface;
   mode?: "public" | "preview";
+  /** Optional override; when omitted, active item is inferred from the pathname. */
   active?: string;
   /** Override nav items (admin preview of future destinations). */
   items?: OneStoryNavItem[];
 };
 
-export function defaultOneStoryNavItems(
-  surface: OneStorySurface,
-  mode: "public" | "preview",
-): OneStoryNavItem[] {
-  const home = oneStoryHomePath(surface);
-  const explore = home;
-  const isPreview = mode === "preview";
-
-  return [
-    { id: "home", label: "ONE STORY Home", href: home, available: true },
-    { id: "explore", label: "Explore the Story", href: explore, available: true },
-    {
-      id: "journey",
-      label: "My Journey",
-      href: isPreview ? "/admin/one-story/preview/journey" : oneStoryJourneyHref(surface),
-      available: isPreview,
-      note: isPreview ? "Preview" : "Coming later",
-    },
-    {
-      id: "subscribe",
-      label: "Daily Devotions",
-      href: isPreview ? oneStorySubscribeHref(surface) : undefined,
-      available: isPreview,
-      note: "Coming later",
-    },
-    {
-      id: "about",
-      label: "About",
-      href: oneStoryAboutHref(surface),
-      available: true,
-    },
-    {
-      id: "signin",
-      label: "Sign In",
-      href: isPreview ? oneStorySignInHref(surface) : undefined,
-      available: isPreview,
-      note: "Coming later",
-    },
-  ];
-}
-
 export function OneStorySiteHeader({
   surface = "zoam",
   mode = "public",
-  active = "home",
+  active,
   items,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
   const nav = items ?? defaultOneStoryNavItems(surface, mode);
   const publicItems = nav.filter((i) => i.available && i.href);
   const homeHref = oneStoryHomePath(surface);
+  const activeId = active ?? inferOneStoryActiveNavId(pathname);
+
+  // Close mobile menu after navigation — do not hide the menu mid-click via Link onClick.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   return (
     <header className="os-site-header">
@@ -109,14 +72,34 @@ export function OneStorySiteHeader({
                 </span>
               );
             }
-            const isActive = active === item.id;
+            const isActive = activeId === item.id;
+            const href = item.href;
             return (
               <Link
                 key={item.id}
-                href={item.href}
+                href={href}
                 className={isActive ? "is-active" : undefined}
                 aria-current={isActive ? "page" : undefined}
-                onClick={() => setOpen(false)}
+                onClick={(e) => {
+                  // Ensure client navigation even when soft Link activation is flaky
+                  // (observed in some embedded browser hosts). Keep default Link behavior
+                  // for modifier-clicks / new-tab.
+                  if (
+                    e.defaultPrevented ||
+                    e.button !== 0 ||
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey
+                  ) {
+                    return;
+                  }
+                  e.preventDefault();
+                  setOpen(false);
+                  if (href !== pathname) {
+                    router.push(href);
+                  }
+                }}
               >
                 {item.label}
                 {item.note && mode === "preview" ? (
@@ -126,7 +109,6 @@ export function OneStorySiteHeader({
             );
           })}
         </nav>
-        {/* Ensure at least home+explore exist for a11y when filtering */}
         <span className="sr-only">{publicItems.length} navigation destinations</span>
       </div>
     </header>

@@ -1,14 +1,17 @@
-import Link from "next/link";
+import { ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES } from "@/lib/one-story/nav-routes";
 import type { OneStorySurface } from "@/lib/one-story/site";
 import {
   getZoamPublicOrigin,
   oneStoryAboutHref,
+  oneStoryEngagingHref,
+  oneStoryExploreHref,
   oneStoryPrivacyHref,
   oneStorySubscribeHref,
 } from "@/lib/one-story/site";
 
 type Props = {
   surface?: OneStorySurface;
+  mode?: "public" | "preview";
   /** When true, show future subscribe management link as unavailable note. */
   showFutureLinks?: boolean;
 };
@@ -16,23 +19,31 @@ type Props = {
 /**
  * Minimal ONE STORY publication footer.
  * Contact email and legal policy text require owner approval before publishing specifics.
+ * Uses plain anchors for internal destinations so navigation is reliable in all hosts.
  */
 export function OneStorySiteFooter({
   surface = "zoam",
+  mode = "public",
   showFutureLinks = false,
 }: Props) {
   const year = new Date().getFullYear();
   const zoamOrigin = getZoamPublicOrigin();
+  const engagingHref =
+    mode === "preview"
+      ? ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.engaging
+      : oneStoryEngagingHref(surface);
 
   return (
     <footer className="os-site-footer">
       <div className="os-site-footer-inner">
         <p className="os-site-footer-mark">ONE STORY</p>
         <nav className="os-site-footer-nav" aria-label="Publication">
-          <Link href={oneStoryAboutHref(surface)}>About</Link>
-          <Link href={oneStoryPrivacyHref(surface)}>Privacy</Link>
+          <a href={oneStoryExploreHref(surface)}>Explore the Story</a>
+          <a href={engagingHref}>Engaging with the Story</a>
+          <a href={oneStoryAboutHref(surface)}>About</a>
+          <a href={oneStoryPrivacyHref(surface)}>Privacy</a>
           {showFutureLinks ? (
-            <Link href={oneStorySubscribeHref(surface)}>Subscription</Link>
+            <a href={oneStorySubscribeHref(surface)}>Subscription</a>
           ) : null}
           <span className="os-site-footer-pending" title="Contact details pending owner approval">
             Contact

@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { formatDayNumber } from "@/lib/one-story/day-url";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
-import type { OneStoryPartMediaView } from "@/lib/one-story/part-media-types";
-import type { OneStorySurface } from "@/lib/one-story/site";
 import {
-  getZoamPublicOrigin,
-  oneStoryDayHref,
-  oneStoryHomePath,
-  oneStoryPartHref,
-} from "@/lib/one-story/site";
+  ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES,
+  buildOneStoryDayHref,
+  buildOneStoryPartHref,
+  oneStoryNavRoutesForSurface,
+} from "@/lib/one-story/nav-routes";
+import type { OneStoryPartMediaView } from "@/lib/one-story/part-media-types";
+import { formatPartRomanLabel } from "@/lib/one-story/roman";
+import type { OneStorySurface } from "@/lib/one-story/site";
+import { getZoamPublicOrigin } from "@/lib/one-story/site";
 import { isOneStoryPrelaunch } from "@/lib/one-story/prelaunch";
 import type { OneStoryDevotionRecord, OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryCover } from "./one-story-cover";
+import { OneStoryEngageInvite } from "./one-story-engage-invite";
 import { OneStoryPreviewBanner } from "./one-story-preview-banner";
 import type { OneStoryViewMode } from "./one-story-devotion-view";
 import "./one-story.css";
@@ -21,8 +24,10 @@ type Props = {
   beginHref: string | null;
   mode?: OneStoryViewMode;
   surface?: OneStorySurface;
-  partHref?: (slug: string) => string;
-  dayHref?: (day: number) => string;
+  /** Serializable part URL base (avoids server→client function props). */
+  partBase?: string;
+  /** Serializable day URL base. */
+  dayBase?: string;
   /** Optional featured days shown inside expanded part (published or preview). */
   daysByPartId?: Record<string, Pick<OneStoryDevotionRecord, "id" | "dayNumber" | "title">[]>;
   mediaByPartId?: Record<string, OneStoryPartMediaView>;
@@ -60,15 +65,17 @@ export function OneStoryLanding({
   beginHref,
   mode = "public",
   surface = "zoam",
-  partHref,
-  dayHref,
+  partBase,
+  dayBase,
   daysByPartId = {},
   mediaByPartId = {},
 }: Props) {
   const isPreview = mode === "preview";
-  const resolvePart = partHref ?? ((slug: string) => oneStoryPartHref(slug, surface));
-  const resolveDay =
-    dayHref ?? ((day: number) => oneStoryDayHref(day, surface));
+  const routes = isPreview
+    ? ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES
+    : oneStoryNavRoutesForSurface(surface);
+  const resolvedPartBase = partBase ?? routes.partBase;
+  const resolvedDayBase = dayBase ?? routes.dayBase;
 
   if (isOneStoryPrelaunch(parts, mode)) {
     return <OneStoryPrelaunchLanding />;
@@ -146,7 +153,7 @@ export function OneStoryLanding({
               return (
                 <details key={p.id} className="os-part-item" open={parts.length === 1}>
                   <summary className="os-part-summary">
-                    <span className="os-part-summary-meta">Part {p.partNumber}</span>
+                    <span className="os-part-summary-meta">{formatPartRomanLabel(p.partNumber)}</span>
                     <span className="os-part-summary-title">{p.title}</span>
                   </summary>
                   <div className="os-part-body">
@@ -167,14 +174,17 @@ export function OneStoryLanding({
                           ? `${days.length} devotion${days.length === 1 ? "" : "s"}`
                           : null}
                     </p>
-                    <Link href={resolvePart(p.slug)} className="os-cta">
-                      Enter Part {p.partNumber}
+                    <Link
+                      href={buildOneStoryPartHref(resolvedPartBase, p.slug)}
+                      className="os-cta"
+                    >
+                      Enter {formatPartRomanLabel(p.partNumber)}
                     </Link>
                     {days.length > 0 ? (
                       <ol className="os-day-index" style={{ marginTop: "1.25rem" }}>
                         {days.slice(0, 8).map((d) => (
                           <li key={d.id}>
-                            <Link href={resolveDay(d.dayNumber)}>
+                            <Link href={buildOneStoryDayHref(resolvedDayBase, d.dayNumber)}>
                               <span className="os-day-index-num">
                                 {formatDayNumber(d.dayNumber)}
                               </span>
@@ -192,17 +202,20 @@ export function OneStoryLanding({
         )}
       </section>
 
-      <aside className="os-subscribe-reserve" aria-label="Future daily email">
+      <OneStoryEngageInvite guideHref={routes.engaging} />
+
+      <aside className="os-subscribe-reserve" aria-label="Daily email journey">
         <h2>Daily Journey</h2>
         <p>
-          A future email subscription will deliver each devotion in sequence, beginning with Day
-          001 — no account required. Subscription is not available yet.
+          A free email subscription will deliver each devotion in sequence, beginning with Day 001 —
+          no account required. Public enrollment remains disabled until owner activation; the
+          journey begins soon.
         </p>
       </aside>
 
       {!isPreview ? (
         <p className="os-empty-note" style={{ textAlign: "center", marginBottom: "3rem" }}>
-          <Link href={oneStoryHomePath(surface)} className="os-inline-home">
+          <Link href={routes.home} className="os-inline-home">
             Return to the beginning
           </Link>
         </p>

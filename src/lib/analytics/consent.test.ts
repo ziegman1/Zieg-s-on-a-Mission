@@ -51,14 +51,22 @@ describe("decideAnalyticsPrivacy", () => {
 
   it("treats unknown geography as consent_required even if client would claim US", () => {
     // Not on Vercel: header ignored → unknown → protective.
-    const decision = decideAnalyticsPrivacy({
-      headers: new Headers({ "x-vercel-ip-country": "US" }),
-      consentCookie: undefined,
-      geoOptions: { vercelEnv: undefined, override: null },
-    });
-    expect(decision.regionMode).toBe("consent_required");
-    expect(decision.collectionAllowed).toBe(false);
-    expect(decision.countryCode).toBe(null);
+    // Stub shell VERCEL so this is deterministic outside CI / Vercel CLI.
+    const prev = process.env.VERCEL;
+    delete process.env.VERCEL;
+    try {
+      const decision = decideAnalyticsPrivacy({
+        headers: new Headers({ "x-vercel-ip-country": "US" }),
+        consentCookie: undefined,
+        geoOptions: { vercelEnv: "0", override: null },
+      });
+      expect(decision.regionMode).toBe("consent_required");
+      expect(decision.collectionAllowed).toBe(false);
+      expect(decision.countryCode).toBe(null);
+    } finally {
+      if (prev === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prev;
+    }
   });
 
   it("does not use body-like headers for country (only x-vercel-ip-country on Vercel)", () => {

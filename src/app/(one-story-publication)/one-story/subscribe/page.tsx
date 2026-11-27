@@ -1,30 +1,56 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
-import { oneStoryHomePath } from "@/lib/one-story/site";
+import { OneStorySubscribeForm } from "@/components/one-story/one-story-subscribe-form";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
+import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
+import { isOneStorySubscriptionsEnabled } from "@/lib/one-story/subscriptions/config";
+import {
+  oneStoryHomePath,
+  oneStorySubscribeCheckEmailHref,
+} from "@/lib/one-story/site";
 import "@/components/one-story/one-story.css";
 
 export const metadata: Metadata = {
-  title: "Daily Devotions",
-  robots: { index: false, follow: true },
-  description: "Daily ONE STORY email subscription is not available yet.",
+  title: "Begin Your Journey",
+  description:
+    "Journey through the unfolding story of Scripture with a free daily devotion by email.",
+  robots: { index: true, follow: true },
 };
 
 export default async function OneStorySubscribePage() {
   const surface = await getOneStoryRequestSurface();
+  const enabled = isOneStorySubscriptionsEnabled();
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
       <div className="one-story-shell os-static-page">
         <header className="os-devotion-header">
           <p className="os-devotion-wordmark">ONE STORY</p>
-          <h1 className="os-devotion-title">Daily Devotions</h1>
+          <h1 className="os-devotion-title">Begin Your Journey.</h1>
+          <p className="os-empty-note" style={{ textAlign: "center" }}>
+            One story. One day at a time.
+          </p>
         </header>
-        <p className="os-empty-note" style={{ textAlign: "center", maxWidth: "36rem", margin: "0 auto" }}>
-          A free daily email journey is planned for a later phase. You can read published devotionals
-          on the site now — no subscription or account required.
-        </p>
+
+        <div style={{ maxWidth: "36rem", margin: "0 auto" }}>
+          <p style={{ textAlign: "center", marginBottom: "1.75rem" }}>
+            Journey through the unfolding story of Scripture, beginning before the foundations of
+            the world, with a daily devotion delivered directly to your inbox.
+          </p>
+
+          {enabled ? (
+            <OneStorySubscribeForm
+              checkEmailHref={oneStorySubscribeCheckEmailHref(surface)}
+            />
+          ) : (
+            <p className="os-empty-note" style={{ textAlign: "center" }}>
+              Daily email subscription is prepared and remains disabled until owner activation. You
+              can read published devotionals on the site now — no subscription or account required.
+              The public journey still begins soon.
+            </p>
+          )}
+        </div>
+
         <nav className="os-nav" aria-label="Subscribe navigation">
           <Link href={oneStoryHomePath(surface)}>← ONE STORY home</Link>
         </nav>

@@ -10,6 +10,7 @@ import {
   mapZoamOneStoryPathToStandalone,
   oneStoryCanonicalRedirectsEnabled,
   oneStoryDayHref,
+  oneStoryExploreHref,
   oneStoryHomePath,
 } from "./site";
 
@@ -26,6 +27,8 @@ describe("one-story site origin helpers", () => {
     expect(oneStoryHomePath("standalone")).toBe("/");
     expect(oneStoryDayHref(1, "zoam")).toBe("/one-story/day/001");
     expect(oneStoryDayHref(1, "standalone")).toBe("/day/001");
+    expect(oneStoryExploreHref("zoam")).toBe("/one-story/explore");
+    expect(oneStoryExploreHref("standalone")).toBe("/explore");
   });
 
   it("maps standalone short paths to internal routes", () => {
@@ -34,8 +37,32 @@ describe("one-story site origin helpers", () => {
     expect(mapStandalonePathToInternal("/parts/beginnings")).toBe(
       "/one-story/parts/beginnings",
     );
+    expect(mapStandalonePathToInternal("/explore")).toBe("/one-story/explore");
     expect(mapStandalonePathToInternal("/about")).toBe("/one-story/about");
+    expect(mapStandalonePathToInternal("/engaging-with-the-story")).toBe(
+      "/one-story/engaging-with-the-story",
+    );
+    expect(mapStandalonePathToInternal("/sign-in")).toBe("/one-story/sign-in");
+    expect(mapStandalonePathToInternal("/sign-in/verify")).toBe(
+      "/one-story/sign-in/verify",
+    );
+    expect(mapStandalonePathToInternal("/account")).toBe("/one-story/account");
+    expect(mapStandalonePathToInternal("/account/verify-email")).toBe(
+      "/one-story/account/verify-email",
+    );
+    expect(mapStandalonePathToInternal("/subscribe")).toBe("/one-story/subscribe");
+    expect(mapStandalonePathToInternal("/subscribe/confirm")).toBe(
+      "/one-story/subscribe/confirm",
+    );
+    expect(mapStandalonePathToInternal("/unsubscribe")).toBe("/one-story/unsubscribe");
+    expect(mapStandalonePathToInternal("/journey")).toBe("/one-story/journey");
+    expect(mapStandalonePathToInternal("/journey/journal")).toBe(
+      "/one-story/journey/journal",
+    );
     expect(mapStandalonePathToInternal("/shop")).toBeNull();
+    expect(isAllowedOneStoryStandalonePath("/account/verify-email")).toBe(true);
+    expect(isAllowedOneStoryStandalonePath("/subscribe/manage")).toBe(true);
+    expect(isAllowedOneStoryStandalonePath("/unsubscribe")).toBe(true);
   });
 
   it("maps zoam paths to standalone for redirects", () => {

@@ -290,6 +290,14 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
           </Link>
         ) : null}
         {devotion ? (
+          <Link
+            href={`/admin/one-story/preview/email?devotionId=${devotion.id}`}
+            className="rounded border border-amber-700/40 px-3 py-2 text-sm text-amber-100"
+          >
+            Email Preview
+          </Link>
+        ) : null}
+        {devotion ? (
           <MarkdownExportButton
             kind="devotion"
             id={devotion.id}

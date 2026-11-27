@@ -2,11 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/lib/admin-auth";
+import { OneStoryJourneyDashboard } from "@/components/one-story/one-story-journey-dashboard";
 import { OneStoryPreviewBanner } from "@/components/one-story/one-story-preview-banner";
-import { OneStoryPublicationNav } from "@/components/one-story/one-story-publication-nav";
+import { OneStoryPreviewResetControl } from "@/components/one-story/one-story-preview-reset";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
-import { formatDayNumber } from "@/lib/one-story/day-url";
-import { JOURNEY_SAMPLE } from "@/lib/one-story/journey-sample-data";
+import { buildJourneyDashboard } from "@/lib/one-story/journey/dashboard";
+import { seedJourneyPreviewScenario } from "@/lib/one-story/journey/mock-store";
+import { saveJournalEntryForReader } from "@/lib/one-story/journal/service";
+import { mockClearJournalReader } from "@/lib/one-story/journal/mock-store";
+import { listAdminPreviewCatalog } from "@/lib/one-story/preview/admin-catalog";
+import {
+  ONE_STORY_INTERACTIVE_PREVIEW_READER_ID,
+  ONE_STORY_SCENARIO_PREVIEW_READER_ID,
+} from "@/lib/one-story/preview/constants";
 import "@/components/one-story/one-story.css";
 
 export const dynamic = "force-dynamic";
@@ -17,123 +25,184 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function OneStoryJourneyPreviewPage() {
+const FICTIONAL_CATALOG = [
+  {
+    id: "preview_dev_1",
+    dayNumber: 1,
+    title: "Before the Beginning",
+    partId: "preview_part_1",
+    partNumber: 1,
+    partTitle: "WHERE ARE YOU?",
+    partSlug: "where-are-you",
+  },
+  {
+    id: "preview_dev_2",
+    dayNumber: 2,
+    title: "The First Word",
+    partId: "preview_part_1",
+    partNumber: 1,
+    partTitle: "WHERE ARE YOU?",
+    partSlug: "where-are-you",
+  },
+  {
+    id: "preview_dev_3",
+    dayNumber: 3,
+    title: "Beyond the Beginning",
+    partId: "preview_part_1",
+    partNumber: 1,
+    partTitle: "WHERE ARE YOU?",
+    partSlug: "where-are-you",
+  },
+  {
+    id: "preview_dev_4",
+    dayNumber: 4,
+    title: "A Shoreline for Chaos",
+    partId: "preview_part_1",
+    partNumber: 1,
+    partTitle: "WHERE ARE YOU?",
+    partSlug: "where-are-you",
+  },
+];
+
+const SCENARIO_NAMES = [
+  "new",
+  "partial",
+  "complete",
+  "out-of-order",
+  "empty-journal",
+] as const;
+
+function isScenario(raw: string | undefined): raw is (typeof SCENARIO_NAMES)[number] {
+  return Boolean(raw && (SCENARIO_NAMES as readonly string[]).includes(raw));
+}
+
+export default async function OneStoryJourneyPreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ scenario?: string }>;
+}) {
   const session = await requireAdminSession();
   if (!session) redirect("/admin/login");
 
-  const progressPct = Math.round(
-    (JOURNEY_SAMPLE.daysCompleted / JOURNEY_SAMPLE.daysInPart) * 100,
-  );
+  const { scenario: rawScenario } = await searchParams;
+  const scenarioMode = isScenario(rawScenario?.trim());
+  const scenario = scenarioMode ? (rawScenario!.trim() as (typeof SCENARIO_NAMES)[number]) : null;
 
-  return (
-    <div className={`one-story-root ${oneStoryFontVariables}`}>
-      <OneStoryPreviewBanner status="Fictional sample data" />
-      <p className="os-sample-banner">
-        Design evaluation only · sample journal data · nothing is persisted
-      </p>
-      <OneStoryPublicationNav
-        mode="preview"
-        active="journey"
-        homeHref="/admin/one-story/preview"
-        exploreHref="/admin/one-story/preview"
-      />
+  if (scenarioMode && scenario) {
+    const catalog = FICTIONAL_CATALOG;
+    seedJourneyPreviewScenario(
+      ONE_STORY_SCENARIO_PREVIEW_READER_ID,
+      scenario,
+      catalog.map((c) => c.id),
+    );
+    mockClearJournalReader(ONE_STORY_SCENARIO_PREVIEW_READER_ID);
+    if (scenario !== "new" && scenario !== "empty-journal") {
+      const sample = [
+        "I am struck that God does not begin with my need, but with His own fullness.",
+        "If God is not confined to the timeline He created, then my anxiety may be misplaced trust.",
+        "Obedience does not wait for comprehension.",
+      ];
+      for (let i = 0; i < Math.min(sample.length, catalog.length); i += 1) {
+        await saveJournalEntryForReader({
+          readerId: ONE_STORY_SCENARIO_PREVIEW_READER_ID,
+          devotionId: catalog[i]!.id,
+          plaintext: sample[i]!,
+          expectedRevision: 0,
+          forceMock: true,
+          allowUnpublished: true,
+        });
+      }
+    }
 
-      <header className="os-journey-hero">
-        <h1>MY JOURNEY</h1>
-        <p>Remembering what God is revealing along the way.</p>
-      </header>
+    const dashboard = await buildJourneyDashboard({
+      readerId: ONE_STORY_SCENARIO_PREVIEW_READER_ID,
+      forceMock: true,
+      catalogOverride: catalog,
+    });
 
-      <div className="one-story-shell">
-        <dl className="os-journey-stats">
-          <div className="os-journey-stat">
-            <dt>Current part</dt>
-            <dd>
-              Part {JOURNEY_SAMPLE.currentPart.partNumber}: {JOURNEY_SAMPLE.currentPart.title}
-            </dd>
-          </div>
-          <div className="os-journey-stat">
-            <dt>Days completed</dt>
-            <dd>
-              {JOURNEY_SAMPLE.daysCompleted} of {JOURNEY_SAMPLE.daysInPart}
-            </dd>
-          </div>
-          <div className="os-journey-stat">
-            <dt>Journal entries</dt>
-            <dd>{JOURNEY_SAMPLE.journalEntryCount}</dd>
-          </div>
-        </dl>
+    return (
+      <div className={`one-story-root ${oneStoryFontVariables}`}>
+        <OneStoryPreviewBanner status="Fictional scenario fixture" />
+        <p className="os-sample-banner">
+          Design fixture · fictional 4-day catalog · scenario: {scenario} · does not use imported
+          Part I drafts or interactive preview activity
+        </p>
 
-        <div className="os-progress" aria-label="Part completion">
-          <div className="os-progress-track">
-            <div className="os-progress-fill" style={{ width: `${progressPct}%` }} />
-          </div>
-          <p className="os-progress-label">
-            Part progress · {progressPct}% complete (sample)
+        <div className="one-story-shell" style={{ paddingBottom: "0.5rem" }}>
+          <p className="os-empty-note">
+            <Link href="/admin/one-story/preview/journey">← Interactive reader preview</Link>
+            {" · Fixtures: "}
+            {SCENARIO_NAMES.map((s, i) => (
+              <span key={s}>
+                {i > 0 ? " · " : null}
+                <Link href={`/admin/one-story/preview/journey?scenario=${s}`}>{s}</Link>
+              </span>
+            ))}
           </p>
         </div>
 
-        <p style={{ marginBottom: "2rem" }}>
-          <Link href={JOURNEY_SAMPLE.continueHref} className="os-cta">
-            Continue My Journey
-          </Link>
-        </p>
-
-        <section aria-labelledby="os-journal-heading">
-          <h2 id="os-journal-heading" className="os-section-heading">
-            Journal
-          </h2>
-          <div className="os-journey-tools" aria-label="Search and filter concepts">
-            <input type="search" placeholder="Search my journal (concept)" disabled />
-            <select disabled aria-label="Filter by part" defaultValue="">
-              <option value="">All parts</option>
-              <option value="1">Part 1</option>
-            </select>
-            <select disabled aria-label="Filter by date" defaultValue="">
-              <option value="">Any time</option>
-              <option value="recent">Recent</option>
-            </select>
-          </div>
-          <ol className="os-journal-list">
-            {JOURNEY_SAMPLE.entries.map((entry) => (
-              <li key={entry.id}>
-                <p className="os-meta-line">{entry.updatedAtLabel}</p>
-                <h3>
-                  Day {formatDayNumber(entry.dayNumber)} — {entry.title}
-                </h3>
-                <p>{entry.excerpt}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="os-section" aria-labelledby="os-bookmarks-heading">
-          <h2 id="os-bookmarks-heading" className="os-section-heading">
-            Bookmarked Devotions
-          </h2>
-          <ul className="os-bookmark-list">
-            {JOURNEY_SAMPLE.bookmarks.map((b) => (
-              <li key={b.dayNumber}>
-                <Link href={`/admin/one-story/preview/day/${formatDayNumber(b.dayNumber)}`}>
-                  Day {formatDayNumber(b.dayNumber)} — {b.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="os-section" aria-labelledby="os-export-heading">
-          <h2 id="os-export-heading" className="os-section-heading">
-            Export My Journal
-          </h2>
-          <p className="os-empty-note">
-            Future readers will be able to export their private journal (for example Markdown or
-            PDF) and request full deletion. Export is not available in this design preview.
-          </p>
-          <button type="button" className="os-cta" disabled style={{ opacity: 0.45, cursor: "not-allowed" }}>
-            Export (coming later)
-          </button>
-        </section>
+        {dashboard ? (
+          <OneStoryJourneyDashboard
+            dashboard={dashboard}
+            surface="zoam"
+            email="scenario@example.local"
+            accountHref="/admin/one-story/preview"
+            journalHref="/admin/one-story/preview/journey"
+            signInHref="/admin/login"
+            dayBase="/admin/one-story/preview/day"
+            partBase="/admin/one-story/preview/parts"
+            homeHref="/admin/one-story/preview"
+            exploreHref="/admin/one-story/preview/explore"
+          />
+        ) : null}
       </div>
+    );
+  }
+
+  const catalog = await listAdminPreviewCatalog();
+  const dashboard = await buildJourneyDashboard({
+    readerId: ONE_STORY_INTERACTIVE_PREVIEW_READER_ID,
+    forceMock: true,
+    catalogOverride: catalog,
+  });
+
+  return (
+    <div className={`one-story-root ${oneStoryFontVariables}`}>
+      <OneStoryPreviewBanner status="Interactive simulated reader" />
+      <p className="os-sample-banner">
+        Integrated preview · actual imported draft catalog ({catalog.length} devotion
+        {catalog.length === 1 ? "" : "s"}) · mock persistence shared with devotion preview · not
+        written to the shared database
+      </p>
+
+      <div className="one-story-shell" style={{ paddingBottom: "0.75rem" }}>
+        <p className="os-empty-note">
+          Activity from devotion preview (journal, bookmarks, completion) appears here. Fictional
+          fixtures:{" "}
+          {SCENARIO_NAMES.map((s, i) => (
+            <span key={s}>
+              {i > 0 ? " · " : null}
+              <Link href={`/admin/one-story/preview/journey?scenario=${s}`}>{s}</Link>
+            </span>
+          ))}
+        </p>
+        <OneStoryPreviewResetControl />
+      </div>
+
+      {dashboard ? (
+        <OneStoryJourneyDashboard
+          dashboard={dashboard}
+          surface="zoam"
+          email="preview@example.local"
+          accountHref="/admin/one-story/preview"
+          journalHref="/admin/one-story/preview/journey"
+          signInHref="/admin/login"
+          dayBase="/admin/one-story/preview/day"
+          partBase="/admin/one-story/preview/parts"
+          homeHref="/admin/one-story/preview"
+          exploreHref="/admin/one-story/preview/explore"
+        />
+      ) : null}
     </div>
   );
 }

@@ -15,11 +15,24 @@ import {
 import { resolveOneStoryPartMedia } from "@/lib/one-story/part-media";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
 import { renderOneStorySections, toStructuredContent } from "@/lib/one-story/render";
+import { getAuthorizedOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
+import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
+import { isOneStoryJournalEnabled } from "@/lib/one-story/journal/config";
+import { getJournalEntryForReader } from "@/lib/one-story/journal/service";
+import { isDevotionBookmarked } from "@/lib/one-story/journey/bookmarks";
+import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
+import {
+  getProgressForDevotion,
+  recordDevotionOpened,
+} from "@/lib/one-story/journey/progress";
+import {
+  oneStoryNavRoutesForSurface,
+  buildOneStoryPartHref,
+} from "@/lib/one-story/nav-routes";
 import {
   absoluteOneStoryCanonicalDayUrl,
   oneStoryDayHref,
-  oneStoryHomePath,
-  oneStoryPartHref,
+  oneStorySignInHref,
 } from "@/lib/one-story/site";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +106,77 @@ export default async function OneStoryDayPage({
   const media = await resolveOneStoryPartMedia(part);
   const hasMusic = Boolean(media.audioSrc || media.youtubeId || media.songTitle);
 
+  let myResponse: {
+    devotionId: string;
+    mode: "editor" | "guest";
+    signInHref: string;
+    initialEntry: Awaited<ReturnType<typeof getJournalEntryForReader>>;
+  } | null = null;
+
+  let personal: {
+    devotionId: string;
+    completed: boolean;
+    bookmarked: boolean;
+    mode: "editor" | "guest";
+    signInHref: string;
+  } | null = null;
+
+  const authOn = isOneStoryReaderAuthEnabled();
+  const reader = authOn ? await getAuthorizedOneStoryReader() : null;
+
+  // Public: hide personal UI entirely while flags are off (prelaunch unchanged).
+  if (isOneStoryJournalEnabled() && authOn) {
+    if (reader) {
+      const entry = await getJournalEntryForReader({
+        readerId: reader.id,
+        devotionId: devotion.id,
+      });
+      myResponse = {
+        devotionId: devotion.id,
+        mode: "editor",
+        signInHref: oneStorySignInHref(surface),
+        initialEntry: entry,
+      };
+    } else {
+      myResponse = {
+        devotionId: devotion.id,
+        mode: "guest",
+        signInHref: oneStorySignInHref(surface),
+        initialEntry: null,
+      };
+    }
+  }
+
+  if (isOneStoryJourneyEnabled() && authOn) {
+    if (reader) {
+      await recordDevotionOpened({
+        readerId: reader.id,
+        devotionId: devotion.id,
+      }).catch(() => undefined);
+      const [progress, bookmarked] = await Promise.all([
+        getProgressForDevotion({ readerId: reader.id, devotionId: devotion.id }),
+        isDevotionBookmarked({ readerId: reader.id, devotionId: devotion.id }),
+      ]);
+      personal = {
+        devotionId: devotion.id,
+        completed: Boolean(progress?.completed),
+        bookmarked,
+        mode: "editor",
+        signInHref: oneStorySignInHref(surface),
+      };
+    } else {
+      personal = {
+        devotionId: devotion.id,
+        completed: false,
+        bookmarked: false,
+        mode: "guest",
+        signInHref: oneStorySignInHref(surface),
+      };
+    }
+  }
+
+  const routes = oneStoryNavRoutesForSurface(surface);
+
   return (
     <OneStoryDevotionView
       content={content}
@@ -103,13 +187,19 @@ export default async function OneStoryDayPage({
       prevTitle={prevDev?.title ?? null}
       nextTitle={nextDev?.title ?? null}
       mode="public"
-      dayHref={(d) => oneStoryDayHref(d, surface)}
-      partHref={(slug) => oneStoryPartHref(slug, surface)}
-      homeHref={oneStoryHomePath(surface)}
+      dayBase={routes.dayBase}
+      partBase={routes.partBase}
+      homeHref={routes.home}
+      exploreHref={routes.explore}
+      engagingHref={routes.engaging}
       listenHref={
-        hasMusic ? `${oneStoryPartHref(part.slug, surface)}#music` : null
+        hasMusic && part
+          ? `${buildOneStoryPartHref(routes.partBase, part.slug)}#music`
+          : null
       }
       listenLabel="Listen to the Song"
+      myResponse={myResponse}
+      personal={personal}
     />
   );
 }

@@ -3,10 +3,8 @@ import type { OneStorySurface } from "@/lib/one-story/site";
 import {
   OneStorySiteFooter,
 } from "@/components/one-story/one-story-site-footer";
-import {
-  OneStorySiteHeader,
-  type OneStoryNavItem,
-} from "@/components/one-story/one-story-site-header";
+import { OneStorySiteHeader } from "@/components/one-story/one-story-site-header";
+import type { OneStoryNavItem } from "@/lib/one-story/nav-items";
 import "./one-story.css";
 
 type Props = {
@@ -23,7 +21,7 @@ export function OneStoryPublicationShell({
   children,
   surface = "zoam",
   mode = "public",
-  active = "home",
+  active,
   navItems,
   bare = false,
 }: Props) {
@@ -38,11 +36,16 @@ export function OneStoryPublicationShell({
       <OneStorySiteHeader
         surface={surface}
         mode={mode}
+        // Only pass active when explicitly set — defaulting to "home" blocked pathname inference.
         active={active}
         items={navItems}
       />
       <main className="os-publication-main">{children}</main>
-      <OneStorySiteFooter surface={surface} showFutureLinks={mode === "preview"} />
+      <OneStorySiteFooter
+        surface={surface}
+        mode={mode}
+        showFutureLinks={mode === "preview"}
+      />
     </div>
   );
 }

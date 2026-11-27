@@ -46,7 +46,7 @@ describe("ONE STORY admin wiring", () => {
         resolve(process.cwd(), "src/components/one-story/one-story-devotion-view.tsx"),
         "utf8",
       ),
-    ).toContain("OneStoryMyResponsePrototype");
+    ).toContain("OneStoryMyResponse");
   });
 });
 

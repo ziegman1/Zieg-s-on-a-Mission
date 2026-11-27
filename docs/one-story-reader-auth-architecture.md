@@ -1,23 +1,41 @@
 # ONE STORY — Phase 4A: Reader Authentication Architecture
 
-**Status:** Architecture planning only (read-only inspection).  
-**Date:** 2026-11-26  
-**Environment note:** ONE STORY uses the existing **shared** Supabase Postgres project (same `DATABASE_URL` as the rest of ZOAM). There is no separate development Supabase Auth/DB project assumed. **No migrations, Auth settings, storage policies, reader accounts, auth emails, or journal persistence are applied in Phase 4A.**
+**Status:** Phase 4A planning complete. **Phase 4B local implementation** supersedes the Auth.js `READER` role recommendation (see amendment below).  
+**Date:** 2026-11-26 (4A) / 2026-11-27 (4B amendment)  
+**Environment note:** ONE STORY uses the existing **shared** Supabase Postgres project (same `DATABASE_URL` as the rest of ZOAM). There is no separate development Supabase Auth/DB project assumed. **No migrations applied in 4A/4B.** Production reader auth remains feature-flagged off.
 
 ---
 
-## 1. Executive recommendation
+## 0. Phase 4B amendment — isolated reader identity (implemented locally)
 
-**Extend the existing Auth.js (NextAuth v5) + Prisma `User` identity system** with:
+Phase 4A recommended extending Auth.js with a `READER` role on the shared `User` model. During 4B implementation review, that approach **cannot safely isolate** passwordless magic-link sessions from privileged ZOAM accounts on a shared JWT cookie / shared `User.email` uniqueness constraint without risk of:
 
-1. A new least-privilege role: `READER`
-2. A ONE STORY–specific profile and private data tables (prepared schema; not applied)
-3. A **passwordless email magic-link** provider (Auth.js email / custom token flow) delivered via **Resend**
-4. Strict server-side authorization helpers that **never** treat `READER` as admin, staff, Mission Hub member, donor manager, or commerce operator
+- Accidental role elevation or merge on email collision
+- Privileged Auth.js sessions being issued via a reader magic-link path
+- Cross-host cookie coupling between ZOAM and `onestoryjourney.com`
 
-**Do not introduce Supabase Auth** for ONE STORY readers. Supabase in this codebase is used for **Storage** (and Postgres hosting), not application identity. Adding Supabase Auth would create a second identity plane, duplicate sessions, and increase privilege-boundary risk without clear benefit.
+**4B decision (implemented):** Keep Auth.js Credentials unchanged for `ADMIN` / `STAFF` / `CUSTOMER`. Introduce an **isolated** `OneStoryReader` table + hashed magic-link challenges + host-only `os_reader_session` cookie. Least-privilege “READER” is expressed as a separate identity plane, not a `UserRole` enum value.
 
-**Do not reuse `CUSTOMER` as the ONE STORY reader role.** `CUSTOMER` is Mission Hub / community membership and is allowed through the shared Credentials (password) provider. Conflating readers with Mission Hub members would accidentally grant community capabilities and muddy consent boundaries (especially email preferences).
+**4B.1 amendment:** Same email **may** exist on ZOAM `User` and `OneStoryReader` — no merge, no shared session, no inherited roles, no collision-block emails. `ONE_STORY_READER_AUTH_SECRET` is **mandatory** (no `AUTH_SECRET` fallback). Rate limits are durable Postgres buckets. Sessions are server-revocable (`one_story_reader_sessions`) with a **14-day** absolute lifetime.
+
+Feature flag: `ONE_STORY_READER_AUTH_ENABLED` (and optional `NEXT_PUBLIC_ONE_STORY_READER_AUTH_ENABLED` for nav only). Default **off**. Activation plan: `docs/one-story-phase-4b1-activation-plan.md`.
+
+---
+
+## 1. Executive recommendation (Phase 4A — superseded for identity plane)
+
+**Original 4A recommendation (historical):** Extend Auth.js with a `READER` role. **Do not follow for 4B** — see §0.
+
+Still valid from 4A:
+
+1. ~~A new least-privilege role: `READER` on `User`~~ → **isolated `OneStoryReader`**
+2. ONE STORY–specific profile and private data tables (reader auth tables prepared in 4B; journal tables later)
+3. **Passwordless email magic-link** flow delivered via **dedicated ONE STORY Resend** (`ONE_STORY_RESEND_API_KEY`)
+4. Strict server-side authorization helpers that **never** grant admin, staff, Mission Hub, donor, or commerce access
+
+**Do not introduce Supabase Auth** for ONE STORY readers. Supabase in this codebase is used for **Storage** (and Postgres hosting), not application identity.
+
+**Do not reuse `CUSTOMER` as the ONE STORY reader role.** `CUSTOMER` is Mission Hub / community membership.
 
 ---
 
@@ -599,10 +617,17 @@ ONE STORY will be served on a dedicated public origin (see `docs/one-story-stand
 - Keep admin Credentials auth exclusively on the ZOAM host
 - Reject callbacks into `/admin` or other ZOAM privileged paths
 
-Phase 4B remains paused until owner approval after 3F domain decisions.
+Domain decisions from Phase 3F/3G are live (`onestoryjourney.com`). Reader auth link generation uses `ONE_STORY_PUBLIC_ORIGIN` only.
 
-## 19. Suggested next phase (after approval)
+## 19. Phase 4B / next approvals
 
-**Phase 4B:** Implement magic-link auth + `OneStoryReaderProfile` + account settings/delete, still **without** journal encryption persistence if desired as 4C — or combine profile + encrypted journal per approval package.
+**Phase 4B (local):** Magic-link auth + isolated `OneStoryReader` + account / My Journey shells — **complete locally**, feature-flagged off in production. Migration prepared, not applied. No real emails in this phase.
 
-Until approval, authentication remains planning-only.
+**Owner approvals still required before production:**
+
+1. Apply `20261127010000_add_one_story_readers` migration
+2. Set Production env: `ONE_STORY_READER_AUTH_ENABLED=1` (+ optional public nav flag), confirm `ONE_STORY_PUBLIC_ORIGIN`, `ONE_STORY_AUTH_FROM`, `ONE_STORY_RESEND_API_KEY`
+3. Enable real auth email delivery (leave `ONE_STORY_EMAIL_DELIVERY_MODE` unset / non-mock only after approval)
+4. Commit / push / deploy of 4B code
+
+**Phase 4C+:** Encrypted journaling, progress, bookmarks, daily email subscription (separate consent).

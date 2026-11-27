@@ -17,7 +17,7 @@ export function OneStoryPublicationNav({
   mode = "public",
   active = "home",
   homeHref = "/one-story",
-  exploreHref = "/one-story",
+  exploreHref = "/one-story/explore",
 }: Props) {
   const isPreview = mode === "preview";
 

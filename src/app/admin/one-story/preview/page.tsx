@@ -46,17 +46,48 @@ export default async function OneStoryLandingPreviewPage() {
   );
 
   return (
-    <OneStoryLanding
-      parts={parts}
-      beginHref={
-        first
-          ? `/admin/one-story/preview/day/${formatDayNumber(first.dayNumber)}`
-          : null
-      }
-      mode="preview"
-      partHref={(slug) => `/admin/one-story/preview/parts/${slug}`}
-      daysByPartId={daysByPartId}
-      mediaByPartId={mediaByPartId}
-    />
+    <>
+      <OneStoryLanding
+        parts={parts}
+        beginHref={
+          first
+            ? `/admin/one-story/preview/day/${formatDayNumber(first.dayNumber)}`
+            : null
+        }
+        mode="preview"
+        partBase="/admin/one-story/preview/parts"
+        dayBase="/admin/one-story/preview/day"
+        daysByPartId={daysByPartId}
+        mediaByPartId={mediaByPartId}
+      />
+      <p
+        style={{
+          textAlign: "center",
+          fontFamily: "system-ui, sans-serif",
+          fontSize: "0.9rem",
+          padding: "1rem",
+        }}
+      >
+        <a href="/admin/one-story/preview/journey">MY JOURNEY preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/account">MY ACCOUNT preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/subscribe">Subscribe preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/subscription-management">
+          Subscription management preview
+        </a>
+        {" · "}
+        <a href="/admin/one-story/preview/delivery">Delivery preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/email">Email design preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/explore">Explore the Story preview</a>
+        {" · "}
+        <a href="/admin/one-story/preview/engaging-with-the-story">
+          Engaging with the Story preview
+        </a>
+      </p>
+    </>
   );
 }

@@ -190,8 +190,16 @@ export function oneStoryPartHref(
   return `${getOneStoryPathPrefix(surface)}/parts/${encodeURIComponent(slug)}`;
 }
 
+export function oneStoryExploreHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/explore`;
+}
+
 export function oneStoryAboutHref(surface: OneStorySurface = "zoam"): string {
   return `${getOneStoryPathPrefix(surface)}/about`;
+}
+
+export function oneStoryEngagingHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/engaging-with-the-story`;
 }
 
 export function oneStoryPrivacyHref(surface: OneStorySurface = "zoam"): string {
@@ -202,12 +210,32 @@ export function oneStorySubscribeHref(surface: OneStorySurface = "zoam"): string
   return `${getOneStoryPathPrefix(surface)}/subscribe`;
 }
 
+export function oneStorySubscribeCheckEmailHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/subscribe/check-email`;
+}
+
+export function oneStorySubscribeConfirmHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/subscribe/confirm`;
+}
+
+export function oneStorySubscribeManageHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/subscribe/manage`;
+}
+
+export function oneStoryUnsubscribeHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/unsubscribe`;
+}
+
 export function oneStorySignInHref(surface: OneStorySurface = "zoam"): string {
   return `${getOneStoryPathPrefix(surface)}/sign-in`;
 }
 
 export function oneStoryJourneyHref(surface: OneStorySurface = "zoam"): string {
   return `${getOneStoryPathPrefix(surface)}/journey`;
+}
+
+export function oneStoryAccountHref(surface: OneStorySurface = "zoam"): string {
+  return `${getOneStoryPathPrefix(surface)}/account`;
 }
 
 /** Absolute canonical URL for a public devotion (always published path shape). */
@@ -231,6 +259,18 @@ export function absoluteOneStoryCanonicalHomeUrl(): string {
   const origin = getOneStorySeoOrigin();
   if (origin) return `${origin}/`;
   return `${getZoamPublicOrigin()}/one-story`;
+}
+
+export function absoluteOneStoryCanonicalExploreUrl(): string {
+  const origin = getOneStorySeoOrigin();
+  if (origin) return `${origin}/explore`;
+  return `${getZoamPublicOrigin()}/one-story/explore`;
+}
+
+export function absoluteOneStoryCanonicalEngagingUrl(): string {
+  const origin = getOneStorySeoOrigin();
+  if (origin) return `${origin}/engaging-with-the-story`;
+  return `${getZoamPublicOrigin()}/one-story/engaging-with-the-story`;
 }
 
 /**
@@ -265,11 +305,23 @@ export function isAllowedOneStoryStandalonePath(pathname: string): boolean {
   if (normalized === "/") return true;
 
   const allowedExact = new Set([
+    "/explore",
     "/about",
+    "/engaging-with-the-story",
     "/privacy",
     "/subscribe",
+    "/subscribe/check-email",
+    "/subscribe/confirm",
+    "/subscribe/manage",
+    "/unsubscribe",
     "/sign-in",
+    "/sign-in/check-email",
+    "/sign-in/verify",
+    "/account",
+    "/account/verify-email",
     "/journey",
+    "/journey/journal",
+    "/owner-testing",
     "/robots.txt",
     "/sitemap.xml",
     "/favicon.ico",
@@ -282,18 +334,43 @@ export function isAllowedOneStoryStandalonePath(pathname: string): boolean {
 
   if (/^\/day\/[^/]+$/.test(normalized)) return true;
   if (/^\/parts\/[^/]+$/.test(normalized)) return true;
+  if (/^\/owner-testing\/day\/[^/]+$/.test(normalized)) return true;
 
   // Internal app paths after rewrite (ZOAM-shaped short-tree under /one-story).
   if (normalized.startsWith("/one-story/")) {
     const rest = normalized.slice("/one-story".length);
-    if (rest === "/about" || rest === "/privacy" || rest === "/subscribe") return true;
-    if (rest === "/sign-in" || rest === "/journey") return true;
+    if (
+      rest === "/explore" ||
+      rest === "/about" ||
+      rest === "/engaging-with-the-story" ||
+      rest === "/privacy" ||
+      rest === "/subscribe" ||
+      rest === "/subscribe/check-email" ||
+      rest === "/subscribe/confirm" ||
+      rest === "/subscribe/manage" ||
+      rest === "/unsubscribe"
+    ) {
+      return true;
+    }
+    if (rest === "/sign-in" || rest === "/sign-in/check-email" || rest === "/sign-in/verify") {
+      return true;
+    }
+    if (
+      rest === "/account" ||
+      rest === "/account/verify-email" ||
+      rest === "/journey" ||
+      rest === "/journey/journal" ||
+      rest === "/owner-testing"
+    ) {
+      return true;
+    }
     if (/^\/day\/[^/]+$/.test(rest)) return true;
     if (/^\/parts\/[^/]+$/.test(rest)) return true;
+    if (/^\/owner-testing\/day\/[^/]+$/.test(rest)) return true;
     return false;
   }
 
-  // Authorized ONE STORY media/PDF APIs only (not /api/admin).
+  // ONE STORY media/PDF + reader-auth APIs only (not /api/admin, /api/auth, commerce).
   if (normalized.startsWith("/api/one-story/")) return true;
 
   // Next.js internals
@@ -308,17 +385,34 @@ export function isAllowedOneStoryStandalonePath(pathname: string): boolean {
  */
 export function mapStandalonePathToInternal(pathname: string): string | null {
   if (pathname === "/" || pathname === "") return "/one-story";
+  if (pathname === "/explore") return "/one-story/explore";
   if (pathname === "/about") return "/one-story/about";
+  if (pathname === "/engaging-with-the-story") {
+    return "/one-story/engaging-with-the-story";
+  }
   if (pathname === "/privacy") return "/one-story/privacy";
   if (pathname === "/subscribe") return "/one-story/subscribe";
+  if (pathname === "/subscribe/check-email") return "/one-story/subscribe/check-email";
+  if (pathname === "/subscribe/confirm") return "/one-story/subscribe/confirm";
+  if (pathname === "/subscribe/manage") return "/one-story/subscribe/manage";
+  if (pathname === "/unsubscribe") return "/one-story/unsubscribe";
   if (pathname === "/sign-in") return "/one-story/sign-in";
+  if (pathname === "/sign-in/check-email") return "/one-story/sign-in/check-email";
+  if (pathname === "/sign-in/verify") return "/one-story/sign-in/verify";
+  if (pathname === "/account") return "/one-story/account";
+  if (pathname === "/account/verify-email") return "/one-story/account/verify-email";
   if (pathname === "/journey") return "/one-story/journey";
+  if (pathname === "/journey/journal") return "/one-story/journey/journal";
+  if (pathname === "/owner-testing") return "/one-story/owner-testing";
 
   const day = pathname.match(/^\/day\/([^/]+)$/);
   if (day) return `/one-story/day/${day[1]}`;
 
   const part = pathname.match(/^\/parts\/([^/]+)$/);
   if (part) return `/one-story/parts/${part[1]}`;
+
+  const ownerDay = pathname.match(/^\/owner-testing\/day\/([^/]+)$/);
+  if (ownerDay) return `/one-story/owner-testing/day/${ownerDay[1]}`;
 
   return null;
 }

@@ -10,7 +10,7 @@ export default function OneStoryAdminPreviewLayout({
   children: React.ReactNode;
 }) {
   return (
-    <OneStoryPublicationShell surface="zoam" mode="preview" active="home">
+    <OneStoryPublicationShell surface="zoam" mode="preview">
       {children}
     </OneStoryPublicationShell>
   );

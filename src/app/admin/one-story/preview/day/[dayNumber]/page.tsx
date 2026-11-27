@@ -14,6 +14,11 @@ import {
 } from "@/lib/one-story/day-url";
 import { resolveOneStoryPartMedia } from "@/lib/one-story/part-media";
 import { renderOneStorySections, toStructuredContent } from "@/lib/one-story/render";
+import { getJournalEntryForReader } from "@/lib/one-story/journal/service";
+import { isDevotionBookmarked } from "@/lib/one-story/journey/bookmarks";
+import { getProgressForDevotion } from "@/lib/one-story/journey/progress";
+import { ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES } from "@/lib/one-story/nav-routes";
+import { ONE_STORY_INTERACTIVE_PREVIEW_READER_ID } from "@/lib/one-story/preview/constants";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -44,9 +49,25 @@ export default async function OneStoryDayPreviewPage({
 
   const part = await getPartById(devotion.partId);
   const { prev, next } = await getAdjacentDaysInPart(devotion.partId, day);
-  const [prevDev, nextDev] = await Promise.all([
+  const [prevDev, nextDev, initialEntry, progress, bookmarked] = await Promise.all([
     prev ? getDevotionByDayForAdmin(prev) : null,
     next ? getDevotionByDayForAdmin(next) : null,
+    getJournalEntryForReader({
+      readerId: ONE_STORY_INTERACTIVE_PREVIEW_READER_ID,
+      devotionId: devotion.id,
+      forceMock: true,
+      allowUnpublished: true,
+    }),
+    getProgressForDevotion({
+      readerId: ONE_STORY_INTERACTIVE_PREVIEW_READER_ID,
+      devotionId: devotion.id,
+      forceMock: true,
+    }),
+    isDevotionBookmarked({
+      readerId: ONE_STORY_INTERACTIVE_PREVIEW_READER_ID,
+      devotionId: devotion.id,
+      forceMock: true,
+    }),
   ]);
   const content = toStructuredContent(devotion, part);
   const sections = renderOneStorySections(content, "web");
@@ -65,9 +86,11 @@ export default async function OneStoryDayPreviewPage({
       prevTitle={prevDev?.title ?? null}
       nextTitle={nextDev?.title ?? null}
       mode="preview"
-      dayHref={(d) => `/admin/one-story/preview/day/${formatDayNumber(d)}`}
-      partHref={(slug) => `/admin/one-story/preview/parts/${slug}`}
-      homeHref="/admin/one-story/preview"
+      dayBase={ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.dayBase}
+      partBase={ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.partBase}
+      homeHref={ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.home}
+      exploreHref={ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.explore}
+      engagingHref={ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.engaging}
       editHref={`/admin/one-story/devotions/${devotion.id}`}
       statusLabel={devotion.status}
       listenHref={
@@ -76,6 +99,19 @@ export default async function OneStoryDayPreviewPage({
           : null
       }
       listenLabel="Listen to the Song"
+      myResponse={{
+        devotionId: devotion.id,
+        mode: "preview",
+        initialEntry,
+      }}
+      personal={{
+        devotionId: devotion.id,
+        completed: Boolean(progress?.completed),
+        bookmarked,
+        mode: "preview",
+        progressApiPath: "/api/one-story/journey/preview/progress",
+        bookmarkApiPath: "/api/one-story/journey/preview/bookmarks",
+      }}
     />
   );
 }

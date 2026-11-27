@@ -1,0 +1,100 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { authorizeOneStoryOwnerTesting } from "./authorize";
+import {
+  getOneStoryOwnerTestingConfigError,
+  isEmailOnOwnerTestingAllowlist,
+  isOneStoryOwnerTestingEnabled,
+  isOwnerTestingAuthAllowlistOnly,
+} from "./config";
+import { isAllowedOneStoryStandalonePath, mapStandalonePathToInternal } from "../site";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  delete process.env.ONE_STORY_OWNER_TESTING_ENABLED;
+  delete process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST;
+  delete process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY;
+  delete process.env.ONE_STORY_JOURNAL_PERSISTENCE_MODE;
+  delete process.env.ZOAM_ENV;
+  delete process.env.VERCEL_ENV;
+});
+
+describe("ONE STORY owner testing", () => {
+  it("is disabled by default", () => {
+    expect(isOneStoryOwnerTestingEnabled()).toBe(false);
+    expect(getOneStoryOwnerTestingConfigError()).toMatch(/disabled/i);
+  });
+
+  it("requires a non-empty allowlist when enabled", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "";
+    expect(getOneStoryOwnerTestingConfigError()).toMatch(/ALLOWLIST/i);
+  });
+
+  it("authorizes only allowlisted authenticated sessions", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    expect(isEmailOnOwnerTestingAllowlist("Owner@Example.com")).toBe(true);
+    expect(isEmailOnOwnerTestingAllowlist("other@example.com")).toBe(false);
+
+    expect(authorizeOneStoryOwnerTesting(null).ok).toBe(false);
+    expect(
+      authorizeOneStoryOwnerTesting({
+        readerId: "r1",
+        email: "other@example.com",
+        exp: Date.now() / 1000 + 60,
+        sessionId: "s1",
+      }).ok,
+    ).toBe(false);
+    const ok = authorizeOneStoryOwnerTesting({
+      readerId: "r1",
+      email: "owner@example.com",
+      exp: Date.now() / 1000 + 60,
+      sessionId: "s1",
+    });
+    expect(ok.ok).toBe(true);
+  });
+
+  it("defaults to auth allowlist-only when owner testing is on", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    expect(isOwnerTestingAuthAllowlistOnly()).toBe(true);
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "0";
+    expect(isOwnerTestingAuthAllowlistOnly()).toBe(false);
+  });
+
+  it("does not grant access from query-string alone (no session)", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    // Simulates ?owner=1 or similar — still no session ⇒ unauthorized.
+    const denied = authorizeOneStoryOwnerTesting(undefined);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.status).toBe(401);
+  });
+
+  it("rejects production mock persistence while owner testing is enabled", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    process.env.ONE_STORY_JOURNAL_PERSISTENCE_MODE = "mock";
+    expect(getOneStoryOwnerTestingConfigError()).toMatch(/mock/i);
+  });
+
+  it("allows owner-testing paths on standalone host allowlist", () => {
+    expect(isAllowedOneStoryStandalonePath("/owner-testing")).toBe(true);
+    expect(isAllowedOneStoryStandalonePath("/owner-testing/day/001")).toBe(true);
+    expect(mapStandalonePathToInternal("/owner-testing")).toBe(
+      "/one-story/owner-testing",
+    );
+    expect(mapStandalonePathToInternal("/owner-testing/day/001")).toBe(
+      "/one-story/owner-testing/day/001",
+    );
+  });
+});
+
+describe("draft content exposure", () => {
+  it("keeps public day paths distinct from owner-testing day paths", () => {
+    expect(mapStandalonePathToInternal("/day/001")).toBe("/one-story/day/001");
+    expect(mapStandalonePathToInternal("/owner-testing/day/001")).not.toBe(
+      "/one-story/day/001",
+    );
+  });
+});
