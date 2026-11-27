@@ -36,15 +36,18 @@ export async function GET(
   }
 
   try {
-    const { bytes, contentType } = await downloadOneStoryObjectBytes(
+    const { bytes } = await downloadOneStoryObjectBytes(
       audio.path,
       audio.contentType,
     );
     const total = bytes.length;
+    // Prefer app-normalized type (audio/mp4 for M4A). Storage object metadata may
+    // still say audio/x-m4a, which breaks duration/seeking in some browsers.
+    const contentType = audio.contentType || "audio/mp4";
     const cacheControl =
       part.status === "PUBLISHED" ? "public, max-age=300" : "private, no-store";
     const baseHeaders: Record<string, string> = {
-      "Content-Type": contentType || audio.contentType,
+      "Content-Type": contentType,
       "Accept-Ranges": "bytes",
       "Cache-Control": cacheControl,
       "X-Content-Type-Options": "nosniff",
