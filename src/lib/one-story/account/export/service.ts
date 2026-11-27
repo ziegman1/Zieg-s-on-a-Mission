@@ -29,6 +29,7 @@ export async function previewJournalExport(input: {
   scope: JournalExportScope;
   order: JournalExportOrder;
   forceMock?: boolean;
+  readerSession?: Parameters<typeof collectExportEntries>[0]["readerSession"];
   previewCatalog?: Parameters<typeof collectExportEntries>[0]["previewCatalog"];
 }): Promise<JournalExportPreview | null> {
   if (!isOneStoryAccountManagementEnabled() && !input.forceMock) return null;
@@ -51,6 +52,7 @@ export async function exportJournalForReader(input: {
   email: string | null;
   forceMock?: boolean;
   skipRateLimit?: boolean;
+  readerSession?: Parameters<typeof collectExportEntries>[0]["readerSession"];
   previewCatalog?: Parameters<typeof collectExportEntries>[0]["previewCatalog"];
 }): Promise<JournalExportResult> {
   if (!isOneStoryAccountManagementEnabled() && !input.forceMock) {
@@ -103,6 +105,7 @@ export async function exportJournalForReader(input: {
     scope: input.scope,
     order: input.order,
     forceMock: input.forceMock,
+    readerSession: input.readerSession,
     previewCatalog: input.previewCatalog,
   });
 
@@ -154,8 +157,8 @@ export async function exportJournalForReader(input: {
     };
   }
 
-  // PDF
-  const body = buildJournalPdf({
+  // PDF (Unicode-capable embedded font; server-only)
+  const pdf = await buildJournalPdf({
     displayName: input.displayName,
     exportedAt,
     order: input.order,
@@ -166,7 +169,8 @@ export async function exportJournalForReader(input: {
     format: "pdf",
     filename: safeFilename(`one-story-journal-${dateStamp}`, "pdf"),
     mimeType: "application/pdf",
-    body,
+    body: pdf.buffer,
     entryCount: entries.length,
+    fontCoverageWarning: pdf.fontCoverageWarning ?? undefined,
   };
 }

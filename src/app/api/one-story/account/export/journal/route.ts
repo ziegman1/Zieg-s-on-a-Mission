@@ -91,6 +91,7 @@ export async function GET(req: Request) {
     readerId: reader.id,
     scope,
     order,
+    readerSession: reader,
   });
   return NextResponse.json({ preview }, { headers: NO_STORE });
 }
@@ -127,6 +128,7 @@ export async function POST(req: Request) {
     order: parsed.data.order,
     displayName: reader.name,
     email: reader.email,
+    readerSession: reader,
   });
 
   if (!result.ok) {
@@ -143,8 +145,13 @@ export async function POST(req: Request) {
   const body =
     typeof result.body === "string" ? result.body : new Uint8Array(result.body);
 
+  const headers = new Headers(attachmentHeaders(result.filename, result.mimeType));
+  if (result.fontCoverageWarning) {
+    headers.set("X-One-Story-Export-Warning", result.fontCoverageWarning);
+  }
+
   return new NextResponse(body, {
     status: 200,
-    headers: attachmentHeaders(result.filename, result.mimeType),
+    headers,
   });
 }

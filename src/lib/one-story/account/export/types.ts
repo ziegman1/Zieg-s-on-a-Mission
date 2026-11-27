@@ -43,6 +43,8 @@ export type JournalExportResult =
       entryCount: number;
       segmented?: boolean;
       segmentNote?: string;
+      /** Present when PDF font coverage is incomplete for some characters. */
+      fontCoverageWarning?: string;
     }
   | {
       ok: false;

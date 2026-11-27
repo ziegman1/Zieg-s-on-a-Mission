@@ -13,6 +13,8 @@ import {
   getDevotionMetaForOwner,
   listPublishedCatalog,
 } from "@/lib/one-story/journey/catalog";
+import { authorizeOwnerTestingFixtureDevotion } from "@/lib/one-story/owner-testing/fixture";
+import type { OneStoryReaderSession } from "@/lib/one-story/reader-auth/session";
 
 function parseDay(iso: string): number | null {
   const t = Date.parse(`${iso}T00:00:00.000Z`);
@@ -61,6 +63,11 @@ export async function collectExportEntries(input: {
   scope: JournalExportScope;
   order: JournalExportOrder;
   forceMock?: boolean;
+  /**
+   * When provided during owner-testing, authorized draft fixtures may reveal
+   * real titles/thoughts in the owner's own export — not via public APIs.
+   */
+  readerSession?: Pick<OneStoryReaderSession, "readerId" | "email" | "sessionId" | "exp"> | null;
   /** Fictional catalog for admin preview. */
   previewCatalog?: Array<{
     id: string;
@@ -105,21 +112,62 @@ export async function collectExportEntries(input: {
       meta = await getDevotionMetaForOwner(e.devotionId);
     }
 
-    const dayNumber = published?.dayNumber ?? meta?.dayNumber ?? null;
-    const partId = published?.partId ?? null;
+    let fixtureReveal: {
+      dayNumber: number;
+      title: string;
+      partId: string;
+      partNumber: number;
+      partTitle: string;
+      thought: string | null;
+    } | null = null;
+
+    if (
+      !published &&
+      !input.forceMock &&
+      !input.previewCatalog &&
+      input.readerSession &&
+      (await authorizeOwnerTestingFixtureDevotion(input.readerSession, e.devotionId)).ok
+    ) {
+      const row = await prisma.oneStoryDevotion.findUnique({
+        where: { id: e.devotionId },
+        select: {
+          dayNumber: true,
+          title: true,
+          thought: true,
+          partId: true,
+          part: { select: { partNumber: true, title: true } },
+        },
+      });
+      if (row) {
+        fixtureReveal = {
+          dayNumber: row.dayNumber,
+          title: row.title,
+          partId: row.partId,
+          partNumber: row.part.partNumber,
+          partTitle: row.part.title,
+          thought: row.thought?.trim() || null,
+        };
+      }
+    }
+
+    const dayNumber =
+      published?.dayNumber ?? fixtureReveal?.dayNumber ?? meta?.dayNumber ?? null;
+    const partId = published?.partId ?? fixtureReveal?.partId ?? null;
     const available = published
       ? true
-      : Boolean(meta?.available && input.previewCatalog == null);
+      : Boolean(fixtureReveal) || Boolean(meta?.available && input.previewCatalog == null);
 
     const title = published
       ? published.title
-      : meta?.available
-        ? meta.title
-        : meta
-          ? "A devotion from your journey"
-          : input.previewCatalog
-            ? null
-            : "A devotion from your journey";
+      : fixtureReveal
+        ? fixtureReveal.title
+        : meta?.available
+          ? meta.title
+          : meta
+            ? "A devotion from your journey"
+            : input.previewCatalog
+              ? null
+              : "A devotion from your journey";
 
     const entry: ExportJournalEntry = {
       id: e.id,
@@ -129,14 +177,20 @@ export async function collectExportEntries(input: {
       updatedAt: e.updatedAt,
       dayNumber,
       title: available || published ? (published?.title ?? title) : title,
-      thought: available || published ? (thoughtMap.get(e.devotionId) ?? null) : null,
+      thought:
+        available || published
+          ? (fixtureReveal?.thought ?? thoughtMap.get(e.devotionId) ?? null)
+          : null,
       partId,
-      partNumber: published?.partNumber ?? meta?.partNumber ?? null,
+      partNumber:
+        published?.partNumber ?? fixtureReveal?.partNumber ?? meta?.partNumber ?? null,
       partTitle:
         published?.partTitle ??
+        fixtureReveal?.partTitle ??
         (meta?.available ? meta.partTitle : null) ??
         null,
-      devotionAvailable: Boolean(published) || Boolean(meta?.available),
+      devotionAvailable:
+        Boolean(published) || Boolean(fixtureReveal) || Boolean(meta?.available),
     };
 
     // Scope filters

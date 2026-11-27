@@ -70,6 +70,7 @@ export default async function OneStoryAccountPage() {
 
   await touchSessionLastSeen(reader.sessionId).catch(() => undefined);
 
+  const ownerAuthz = authorizeOneStoryOwnerTesting(reader);
   const [profile, sessions, catalog] = await Promise.all([
     getReaderProfile({ readerId: reader.id }),
     listReaderSessions({
@@ -79,8 +80,16 @@ export default async function OneStoryAccountPage() {
     listPublishedCatalog().catch(() => []),
   ]);
 
+  let effectiveCatalog = catalog;
+  if (catalog.length === 0 && ownerAuthz.ok) {
+    const { listOwnerTestingFixtureCatalog } = await import(
+      "@/lib/one-story/owner-testing/fixture"
+    );
+    effectiveCatalog = await listOwnerTestingFixtureCatalog(reader);
+  }
+
   const partMap = new Map<string, string>();
-  for (const d of catalog) {
+  for (const d of effectiveCatalog) {
     if (!partMap.has(d.partId)) {
       partMap.set(d.partId, `Part ${d.partNumber}: ${d.partTitle}`);
     }
@@ -89,6 +98,13 @@ export default async function OneStoryAccountPage() {
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
+      <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
+        <OneStoryReaderAuthNav
+          surface={surface}
+          email={reader.email}
+          showOwnerTestingHub={ownerAuthz.ok}
+        />
+      </div>
       <OneStoryAccountPanel
         email={profile?.email ?? reader.email}
         displayName={profile?.name ?? reader.name}

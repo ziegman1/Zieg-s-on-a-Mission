@@ -302,7 +302,7 @@ describe("ONE STORY account management (mock)", () => {
     });
     expect(built).toContain("A\n\nB");
 
-    const pdfBuf = buildJournalPdf({
+    const pdfDoc = await buildJournalPdf({
       displayName: "Alex",
       exportedAt: new Date("2026-01-01T00:00:00Z"),
       order: "narrative",
@@ -310,7 +310,7 @@ describe("ONE STORY account management (mock)", () => {
         {
           id: "1",
           devotionId: "d1",
-          plaintext: "x ".repeat(2000),
+          plaintext: `Long body ${"x ".repeat(2000)}\nUnicode: εἰρήνη 平安 café`,
           createdAt: "2026-01-01T00:00:00Z",
           updatedAt: "2026-01-01T00:00:00Z",
           dayNumber: 1,
@@ -323,7 +323,12 @@ describe("ONE STORY account management (mock)", () => {
         },
       ],
     });
-    expect(pdfBuf.includes(Buffer.from("%%EOF"))).toBe(true);
+    expect(pdfDoc.buffer.subarray(0, 5).toString("utf8")).toBe("%PDF-");
+    expect(pdfDoc.buffer.includes(Buffer.from("%%EOF"))).toBe(true);
+    // Embedded Unicode font path: must not fall back to ASCII "?" substitution.
+    expect(pdfDoc.buffer.includes(Buffer.from("????"))).toBe(false);
+    // CJK may be outside Latin-Greek-Cyrillic Noto Sans — warn, do not omit text.
+    expect(pdfDoc.fontCoverageWarning).toMatch(/Markdown or JSON/i);
   });
 
   it("requires fresh auth for full journal and complete data export", async () => {

@@ -24,7 +24,7 @@ Production personal feature flags must remain disabled.
 
 ## PDF approach
 
-No new npm dependency and no third-party PDF service. `src/lib/one-story/account/export/pdf.ts` builds PDF 1.4 in-process with built-in fonts, parchment page fill, gold rules, page numbers, and multi-page wrapping for long reflections.
+`src/lib/one-story/account/export/pdf.ts` builds PDFs in-process with **pdf-lib** and an embedded OFL **Noto Sans** font (`src/lib/one-story/account/export/fonts/`). No third-party PDF SaaS and no journal text egress. Branding uses the ONE STORY parchment / eternity / ancient gold palette, page numbers, and multi-page wrapping. Unicode (accented Latin, Greek, Cyrillic, and other glyphs covered by Noto Sans) is preserved without ASCII `?` substitution.
 
 ## Export privacy safeguards
 

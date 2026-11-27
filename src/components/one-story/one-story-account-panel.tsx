@@ -144,7 +144,7 @@ export function OneStoryAccountPanel({
 
       <section className="os-journey-section" aria-labelledby="os-profile-heading">
         <h2 id="os-profile-heading" className="os-section-heading">
-          Personal information
+          My identity
         </h2>
         <p className="os-empty-note">
           Optional display name only. We do not ask for legal name, date of birth, phone, or
@@ -247,7 +247,7 @@ export function OneStoryAccountPanel({
 
       <section className="os-journey-section" aria-labelledby="os-sessions-heading">
         <h2 id="os-sessions-heading" className="os-section-heading">
-          Sessions
+          My devices and sessions
         </h2>
         <p className="os-empty-note">
           Sessions last up to 14 days. We show a coarse browser hint only — never fingerprints or
@@ -345,11 +345,12 @@ export function OneStoryAccountPanel({
 
       <section className="os-journey-section" aria-labelledby="os-export-heading">
         <h2 id="os-export-heading" className="os-section-heading">
-          Personal journal export
+          Export my journal
         </h2>
         <p className="os-empty-note">
           Your writing stays yours. Export PDF, Markdown, or JSON — free, forever. Full-journal
-          export asks for a recent sign-in.
+          export asks for a recent sign-in. Markdown and JSON preserve every character; PDF uses an
+          embedded Unicode font and will warn if some glyphs are unavailable.
         </p>
 
         <fieldset className="os-account-fieldset" disabled={pending}>
@@ -543,8 +544,13 @@ export function OneStoryAccountPanel({
                   const filename =
                     match?.[1] ??
                     `one-story-journal.${format === "markdown" ? "md" : format}`;
+                  const fontWarning = res.headers.get("X-One-Story-Export-Warning");
                   downloadBlob(blob, filename);
-                  setMessage(`Downloaded ${filename}.`);
+                  setMessage(
+                    fontWarning
+                      ? `Downloaded ${filename}. ${fontWarning}`
+                      : `Downloaded ${filename}.`,
+                  );
                 })
               }
             >
@@ -556,7 +562,7 @@ export function OneStoryAccountPanel({
 
       <section className="os-journey-section" aria-labelledby="os-data-heading">
         <h2 id="os-data-heading" className="os-section-heading">
-          Download my data
+          Download my personal data
         </h2>
         <p className="os-empty-note">
           A complete personal data package (account, journal, progress, bookmarks) as versioned
@@ -594,17 +600,32 @@ export function OneStoryAccountPanel({
         </div>
       </section>
 
-      <section className="os-journey-section" aria-labelledby="os-delete-heading">
-        <h2 id="os-delete-heading" className="os-section-heading">
-          Delete account
+      <section className="os-journey-section" aria-labelledby="os-privacy-heading">
+        <h2 id="os-privacy-heading" className="os-section-heading">
+          Privacy
         </h2>
         <p className="os-empty-note">
-          Deleting your ONE STORY reader account permanently removes your profile, journal
-          entries, reading progress, bookmarks, sessions, and outstanding sign-in challenges from
-          the application database. It does not delete Zieg&apos;s on a Mission accounts, commerce
-          records, or published devotionals. Infrastructure backups may retain metadata for a
-          limited retention window. Future daily email subscriptions will be controlled separately —
-          account deletion is not silently treated as unsubscribe until that workflow exists.
+          Journal content uses server-side encryption at rest — not end-to-end encryption.
+          Infrastructure operators with key access could technically decrypt entries. Personal
+          journal content and reading behavior are not used for fundraising, marketing,
+          advertising, or third-party profiling.
+        </p>
+        <p>
+          <a href={privacyHref}>Read the ONE STORY privacy page</a>
+        </p>
+      </section>
+
+      <section className="os-journey-section" aria-labelledby="os-delete-heading">
+        <h2 id="os-delete-heading" className="os-section-heading">
+          Delete my account
+        </h2>
+        <p className="os-empty-note">
+          This action is permanent. Deleting your ONE STORY reader account removes your profile,
+          journal entries, reading progress, bookmarks, sessions, and outstanding sign-in
+          challenges from the application database. It does not delete Zieg&apos;s on a Mission
+          accounts, commerce records, or published devotionals. Infrastructure backups may retain
+          metadata for a limited retention window. Future daily email subscriptions are controlled
+          separately — account deletion is not treated as unsubscribe.
         </p>
         <p className="os-empty-note">
           Export your journal or data above first if you wish. Export is optional.
@@ -647,21 +668,6 @@ export function OneStoryAccountPanel({
             Delete my account
           </button>
         </div>
-      </section>
-
-      <section className="os-journey-section" aria-labelledby="os-privacy-heading">
-        <h2 id="os-privacy-heading" className="os-section-heading">
-          Privacy
-        </h2>
-        <p className="os-empty-note">
-          Journal content uses server-side encryption at rest — not end-to-end encryption.
-          Infrastructure operators with key access could technically decrypt entries. Personal
-          journal content and reading behavior are not used for fundraising, marketing,
-          advertising, or third-party profiling.
-        </p>
-        <p>
-          <a href={privacyHref}>Read the ONE STORY privacy page</a>
-        </p>
       </section>
 
       <div className="os-account-actions" style={{ marginTop: "2rem" }}>

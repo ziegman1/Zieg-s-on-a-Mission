@@ -201,6 +201,8 @@ export async function confirmOneStoryReaderMagicLink(input: {
   return { ok: true };
 }
 
-export async function signOutOneStoryReader(): Promise<void> {
-  await signOutOneStoryReaderSession();
+export async function signOutOneStoryReader(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
+  return signOutOneStoryReaderSession();
 }

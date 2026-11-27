@@ -25,6 +25,10 @@ import {
   hashReaderAuthToken,
 } from "@/lib/one-story/reader-auth/tokens";
 import { sendOneStoryReaderMagicLinkEmail } from "@/lib/one-story/reader-auth/email";
+import {
+  getOwnerTestingAuthRedemptionBlockReason,
+  isOneStoryOwnerTestingEnabled,
+} from "@/lib/one-story/owner-testing/config";
 
 function useMock(forceMock?: boolean): boolean {
   return shouldUseMockPersistence(
@@ -65,6 +69,14 @@ export async function requestReaderEmailChange(input: {
   if (!isValidReaderEmail(input.newEmail)) return GENERIC_OK;
 
   const newEmailNormalized = normalizeReaderEmail(input.newEmail);
+
+  // Restricted owner-testing: never allow an email change that would leave the allowlist
+  // (or expand access for a non-allowlisted replacement address).
+  if (isOneStoryOwnerTestingEnabled() && !input.forceMock) {
+    const block = getOwnerTestingAuthRedemptionBlockReason(newEmailNormalized);
+    if (block) return GENERIC_OK;
+  }
+
   const origin = getConfiguredOneStoryPublicOrigin();
   if (!origin && !input.forceMock) {
     return { ok: false, error: "Public origin is not configured.", status: 503 };
@@ -176,6 +188,13 @@ export async function confirmReaderEmailChange(input: {
   });
   if (conflict) {
     return { ok: false, error: "This link is invalid or has expired.", status: 400 };
+  }
+
+  if (isOneStoryOwnerTestingEnabled() && !input.forceMock) {
+    const block = getOwnerTestingAuthRedemptionBlockReason(challenge.newEmailNormalized);
+    if (block) {
+      return { ok: false, error: "This link is invalid or has expired.", status: 400 };
+    }
   }
 
   const previous = await prisma.oneStoryReader.findUnique({

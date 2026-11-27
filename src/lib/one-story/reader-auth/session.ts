@@ -208,17 +208,30 @@ export async function setOneStoryReaderSessionCookie(
   return true;
 }
 
+/**
+ * Server-side revoke. Returns whether the row was marked revoked (or already revoked).
+ * Does not clear cookies — callers decide cookie handling after a successful revoke.
+ */
 export async function revokeOneStoryReaderSession(
   sessionId: string | null | undefined,
-): Promise<void> {
-  if (!sessionId) return;
+): Promise<{ ok: true; revoked: boolean } | { ok: false; error: string }> {
+  if (!sessionId) return { ok: true, revoked: false };
   try {
-    await prisma.oneStoryReaderSession.updateMany({
+    const updated = await prisma.oneStoryReaderSession.updateMany({
       where: { id: sessionId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (updated.count === 1) return { ok: true, revoked: true };
+    // Already revoked or unknown id — treat as safe for sign-out of this cookie.
+    const existing = await prisma.oneStoryReaderSession.findUnique({
+      where: { id: sessionId },
+      select: { revokedAt: true },
+    });
+    if (existing?.revokedAt) return { ok: true, revoked: false };
+    if (!existing) return { ok: true, revoked: false };
+    return { ok: false, error: "Unable to revoke session." };
   } catch {
-    /* fail soft on revoke write — cookie clear still proceeds */
+    return { ok: false, error: "Unable to revoke session." };
   }
 }
 
@@ -230,11 +243,20 @@ export async function clearOneStoryReaderSessionCookie(): Promise<void> {
   });
 }
 
-export async function signOutOneStoryReaderSession(): Promise<void> {
+/**
+ * Sign out current cookie session: revoke server-side first, then clear cookie.
+ * If a session id is present and revoke fails, the cookie is left intact so the
+ * client is not told it signed out while the server session remains usable.
+ */
+export async function signOutOneStoryReaderSession(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
   const jar = await cookies();
   const parsed = verifyReaderSessionToken(jar.get(ONE_STORY_READER_COOKIE)?.value);
   if (parsed?.sessionId) {
-    await revokeOneStoryReaderSession(parsed.sessionId);
+    const revoked = await revokeOneStoryReaderSession(parsed.sessionId);
+    if (!revoked.ok) return revoked;
   }
   await clearOneStoryReaderSessionCookie();
+  return { ok: true };
 }

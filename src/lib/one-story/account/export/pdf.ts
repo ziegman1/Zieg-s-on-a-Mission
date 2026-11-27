@@ -1,14 +1,19 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { ExportJournalEntry } from "@/lib/one-story/account/export/types";
 
 /**
  * In-process PDF builder for personal journal exports.
  * No third-party PDF services, no paid infrastructure, no journal text egress.
  *
- * Uses PDF built-in fonts (Times-Roman / Helvetica). Temporary objects live only
- * in memory for the request; nothing is written to public storage.
+ * Uses pdf-lib with an embedded OFL Noto Sans font so accented Latin, Greek,
+ * Cyrillic, and other covered scripts render without "?" substitution.
+ * Characters outside the embedded font’s glyph coverage remain as font
+ * .notdef (visible gap) rather than silent ASCII replacement — callers
+ * should not truncate plaintext.
  */
-
-type RGB = [number, number, number];
 
 const PAGE_W = 612; // US Letter
 const PAGE_H = 792;
@@ -17,42 +22,49 @@ const MARGIN_TOP = 64;
 const MARGIN_BOTTOM = 56;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
-const PARCHMENT: RGB = [0.957, 0.941, 0.91]; // #F4F0E8
-const ETERNITY: RGB = [0.078, 0.106, 0.133]; // #141B22
-const GRAPHITE: RGB = [0.204, 0.212, 0.22]; // #343638
-const GOLD: RGB = [0.714, 0.604, 0.376]; // #B69A60
-const ASH: RGB = [0.553, 0.576, 0.596]; // #8D9398
-const EARTH: RGB = [0.463, 0.231, 0.208]; // #763B35
+const PARCHMENT = rgb(0.957, 0.941, 0.91); // #F4F0E8
+const ETERNITY = rgb(0.078, 0.106, 0.133); // #141B22
+const GRAPHITE = rgb(0.204, 0.212, 0.22); // #343638
+const GOLD = rgb(0.714, 0.604, 0.376); // #B69A60
+const ASH = rgb(0.553, 0.576, 0.596); // #8D9398
+const EARTH = rgb(0.463, 0.231, 0.208); // #763B35
 
-function pdfEscape(text: string): string {
-  return text
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)")
-    .replace(/\r/g, "")
-    .replace(/[^\x09\x20-\x7E\u00A0-\u00FF]/g, (ch) => {
-      // WinAnsi approx: drop unsupported beyond Latin-1 for built-in fonts
-      const code = ch.charCodeAt(0);
-      if (code <= 0xff) return ch;
-      return "?";
-    });
+const FONT_FILE = join(
+  process.cwd(),
+  "src/lib/one-story/account/export/fonts/NotoSans-Regular.ttf",
+);
+
+let cachedFontBytes: Uint8Array | null = null;
+
+function loadUnicodeFontBytes(): Uint8Array {
+  if (cachedFontBytes) return cachedFontBytes;
+  cachedFontBytes = new Uint8Array(readFileSync(FONT_FILE));
+  return cachedFontBytes;
 }
 
-/** Approximate width in PDF points for Times-Roman / Helvetica at size. */
-function measure(text: string, fontSize: number, font: "Times-Roman" | "Helvetica" | "Times-Bold" | "Helvetica-Oblique"): number {
-  // Crude average advance — sufficient for wrapping.
-  const avg = font.startsWith("Helvetica") ? 0.5 : 0.48;
-  return text.length * fontSize * avg;
+/** Count code points that lack a real glyph in the embedded Noto Sans font. */
+export function countUnsupportedExportGlyphs(text: string, fontBytes?: Uint8Array): number {
+  const bytes = fontBytes ?? loadUnicodeFontBytes();
+  const font = fontkit.create(bytes);
+  let unsupported = 0;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    if (cp == null) continue;
+    if (cp < 0x20 && cp !== 0x09 && cp !== 0x0a) continue;
+    const glyph = font.glyphForCodePoint(cp);
+    if (!glyph || glyph.id === 0) unsupported += 1;
+  }
+  return unsupported;
 }
 
-function wrapLines(
-  text: string,
-  fontSize: number,
-  maxWidth: number,
-  font: "Times-Roman" | "Helvetica" | "Times-Bold" | "Helvetica-Oblique" = "Times-Roman",
-): string[] {
-  const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+export const PDF_FONT_COVERAGE_WARNING =
+  "Some characters in this journal are not available in the embedded export font and may appear blank in the PDF. Download Markdown or JSON for a complete lossless copy. Expanded international font coverage is planned before public launch.";
+
+function wrapLines(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
+  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const paragraphs = normalized.split("\n");
   const lines: string[] = [];
+
   for (const para of paragraphs) {
     if (!para.trim()) {
       lines.push("");
@@ -62,26 +74,26 @@ function wrapLines(
     let current = "";
     for (const word of words) {
       const next = current ? `${current} ${word}` : word;
-      if (measure(next, fontSize, font) <= maxWidth) {
+      if (font.widthOfTextAtSize(next, fontSize) <= maxWidth) {
         current = next;
+        continue;
+      }
+      if (current) lines.push(current);
+      if (font.widthOfTextAtSize(word, fontSize) <= maxWidth) {
+        current = word;
       } else {
-        if (current) lines.push(current);
-        // Hard-break overlong tokens
-        if (measure(word, fontSize, font) > maxWidth) {
-          let chunk = "";
-          for (const ch of word) {
-            const tryChunk = chunk + ch;
-            if (measure(tryChunk, fontSize, font) > maxWidth && chunk) {
-              lines.push(chunk);
-              chunk = ch;
-            } else {
-              chunk = tryChunk;
-            }
+        // Hard-break overlong tokens without dropping characters.
+        let chunk = "";
+        for (const ch of word) {
+          const tryChunk = chunk + ch;
+          if (font.widthOfTextAtSize(tryChunk, fontSize) > maxWidth && chunk) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk = tryChunk;
           }
-          current = chunk;
-        } else {
-          current = word;
         }
+        current = chunk;
       }
     }
     if (current) lines.push(current);
@@ -89,242 +101,193 @@ function wrapLines(
   return lines;
 }
 
-type PageContent = {
-  streams: string[];
+type DrawCtx = {
+  doc: PDFDocument;
+  page: PDFPage;
+  font: PDFFont;
+  y: number;
+  pageIndex: number;
 };
 
-class PdfDoc {
-  private pages: PageContent[] = [];
-  private page: PageContent | null = null;
-  private y = 0;
+function fillParchment(page: PDFPage) {
+  page.drawRectangle({
+    x: 0,
+    y: 0,
+    width: PAGE_W,
+    height: PAGE_H,
+    color: PARCHMENT,
+  });
+}
 
-  beginPage() {
-    this.page = { streams: [] };
-    this.pages.push(this.page);
-    this.y = PAGE_H - MARGIN_TOP;
-    // Parchment background
-    this.rect(0, 0, PAGE_W, PAGE_H, PARCHMENT, true);
-  }
+function drawPageNumber(page: PDFPage, font: PDFFont, n: number) {
+  const label = String(n);
+  const w = font.widthOfTextAtSize(label, 9);
+  page.drawText(label, {
+    x: PAGE_W / 2 - w / 2,
+    y: 28,
+    size: 9,
+    font,
+    color: ASH,
+  });
+}
 
-  ensureSpace(needed: number) {
-    if (!this.page) this.beginPage();
-    if (this.y - needed < MARGIN_BOTTOM) {
-      this.beginPage();
+function newPage(ctx: DrawCtx) {
+  drawPageNumber(ctx.page, ctx.font, ctx.pageIndex);
+  ctx.page = ctx.doc.addPage([PAGE_W, PAGE_H]);
+  fillParchment(ctx.page);
+  ctx.y = PAGE_H - MARGIN_TOP;
+  ctx.pageIndex += 1;
+}
+
+function ensureSpace(ctx: DrawCtx, needed: number) {
+  if (ctx.y - needed < MARGIN_BOTTOM) newPage(ctx);
+}
+
+function advance(ctx: DrawCtx, dy: number) {
+  ctx.y -= dy;
+}
+
+function drawText(
+  ctx: DrawCtx,
+  str: string,
+  size: number,
+  color: ReturnType<typeof rgb>,
+  font: PDFFont = ctx.font,
+) {
+  ctx.page.drawText(str, {
+    x: MARGIN_X,
+    y: ctx.y,
+    size,
+    font,
+    color,
+  });
+}
+
+function drawWrapped(
+  ctx: DrawCtx,
+  text: string,
+  size: number,
+  lineHeight: number,
+  color: ReturnType<typeof rgb>,
+  font: PDFFont = ctx.font,
+  indent = 0,
+) {
+  const lines = wrapLines(text, font, size, CONTENT_W - indent);
+  for (const line of lines) {
+    ensureSpace(ctx, lineHeight + 2);
+    if (line) {
+      ctx.page.drawText(line, {
+        x: MARGIN_X + indent,
+        y: ctx.y,
+        size,
+        font,
+        color,
+      });
     }
-  }
-
-  private push(ops: string) {
-    if (!this.page) this.beginPage();
-    this.page!.streams.push(ops);
-  }
-
-  rect(x: number, y: number, w: number, h: number, rgb: RGB, fill: boolean) {
-    const [r, g, b] = rgb;
-    this.push(
-      `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg\n${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re\n${fill ? "f" : "S"}\n`,
-    );
-  }
-
-  line(x1: number, y1: number, x2: number, y2: number, rgb: RGB, width = 0.6) {
-    const [r, g, b] = rgb;
-    this.push(
-      `${width.toFixed(2)} w\n${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} RG\n${x1.toFixed(2)} ${y1.toFixed(2)} m\n${x2.toFixed(2)} ${y2.toFixed(2)} l\nS\n`,
-    );
-  }
-
-  text(
-    str: string,
-    x: number,
-    y: number,
-    fontSize: number,
-    rgb: RGB,
-    font: "Times-Roman" | "Helvetica" | "Times-Bold" | "Helvetica-Oblique" = "Times-Roman",
-  ) {
-    const [r, g, b] = rgb;
-    const fontKey =
-      font === "Times-Bold"
-        ? "F2"
-        : font === "Helvetica"
-          ? "F3"
-          : font === "Helvetica-Oblique"
-            ? "F4"
-            : "F1";
-    this.push(
-      `BT\n/${fontKey} ${fontSize} Tf\n${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg\n1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm\n(${pdfEscape(str)}) Tj\nET\n`,
-    );
-  }
-
-  drawWrapped(
-    text: string,
-    fontSize: number,
-    lineHeight: number,
-    rgb: RGB,
-    font: "Times-Roman" | "Helvetica" | "Times-Bold" | "Helvetica-Oblique" = "Times-Roman",
-    indent = 0,
-  ) {
-    const lines = wrapLines(text, fontSize, CONTENT_W - indent, font);
-    for (const line of lines) {
-      this.ensureSpace(lineHeight);
-      if (line) {
-        this.text(line, MARGIN_X + indent, this.y, fontSize, rgb, font);
-      }
-      this.y -= lineHeight;
-    }
-  }
-
-  advance(pts: number) {
-    this.ensureSpace(pts);
-    this.y -= pts;
-  }
-
-  getY() {
-    return this.y;
-  }
-
-  setY(y: number) {
-    this.y = y;
-  }
-
-  build(): Buffer {
-    this.pages.forEach((page, i) => {
-      const label = `${i + 1}`;
-      const [r, g, b] = ASH;
-      page.streams.push(
-        `BT\n/F3 9 Tf\n${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg\n1 0 0 1 ${(PAGE_W / 2 - 4).toFixed(2)} 28 Tm\n(${pdfEscape(label)}) Tj\nET\n`,
-      );
-    });
-
-    return assemblePdf({
-      fontBodies: [
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>",
-      ],
-      pages: this.pages.map((p) => p.streams.join("")),
-    });
+    advance(ctx, lineHeight);
   }
 }
 
-function assemblePdf(input: { fontBodies: string[]; pages: string[] }): Buffer {
-  const objs: Buffer[] = [];
-  const add = (content: string | Buffer): number => {
-    objs.push(typeof content === "string" ? Buffer.from(content, "utf8") : content);
-    return objs.length; // 1-based id
-  };
-
-  // Reserve: we'll build catalog last conceptually but assign ids in order:
-  // 1 catalog, 2 pages, 3-6 fonts, then alternating content/page... 
-  // Actually: 1=catalog, 2=pages, 3..6 fonts, then for each page: content, page dict
-
-  const catalogId = 1;
-  const pagesId = 2;
-  const fontIds = [3, 4, 5, 6];
-  // Pre-size
-  while (objs.length < 6) objs.push(Buffer.alloc(0));
-
-  objs[fontIds[0]! - 1] = Buffer.from(input.fontBodies[0]!, "utf8");
-  objs[fontIds[1]! - 1] = Buffer.from(input.fontBodies[1]!, "utf8");
-  objs[fontIds[2]! - 1] = Buffer.from(input.fontBodies[2]!, "utf8");
-  objs[fontIds[3]! - 1] = Buffer.from(input.fontBodies[3]!, "utf8");
-
-  const pageIds: number[] = [];
-  for (const stream of input.pages) {
-    const contentId = add(
-      Buffer.concat([
-        Buffer.from(`<< /Length ${Buffer.byteLength(stream, "utf8")} >>\nstream\n`, "utf8"),
-        Buffer.from(stream, "utf8"),
-        Buffer.from("\nendstream", "utf8"),
-      ]),
-    );
-    const pageId = add(
-      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontIds[0]} 0 R /F2 ${fontIds[1]} 0 R /F3 ${fontIds[2]} 0 R /F4 ${fontIds[3]} 0 R >> >> >>`,
-    );
-    pageIds.push(pageId);
-  }
-
-  objs[pagesId - 1] = Buffer.from(
-    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`,
-    "utf8",
-  );
-  objs[catalogId - 1] = Buffer.from(
-    `<< /Type /Catalog /Pages ${pagesId} 0 R >>`,
-    "utf8",
-  );
-
-  // Serialize
-  const parts: Buffer[] = [Buffer.from("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n", "binary")];
-  const offsets: number[] = [0];
-  let pos = parts[0]!.length;
-  for (let i = 0; i < objs.length; i += 1) {
-    offsets.push(pos);
-    const header = Buffer.from(`${i + 1} 0 obj\n`, "utf8");
-    const end = Buffer.from("\nendobj\n", "utf8");
-    parts.push(header, objs[i]!, end);
-    pos += header.length + objs[i]!.length + end.length;
-  }
-  const xrefPos = pos;
-  const xrefLines = [`xref\n0 ${objs.length + 1}\n`, "0000000000 65535 f \n"];
-  for (let i = 1; i <= objs.length; i += 1) {
-    xrefLines.push(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
-  }
-  const xref = Buffer.from(xrefLines.join(""), "utf8");
-  parts.push(xref);
-  parts.push(
-    Buffer.from(
-      `trailer\n<< /Size ${objs.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`,
-      "utf8",
-    ),
-  );
-  return Buffer.concat(parts);
+function drawRule(ctx: DrawCtx, color: ReturnType<typeof rgb>, thickness: number) {
+  ensureSpace(ctx, 10);
+  ctx.page.drawLine({
+    start: { x: MARGIN_X, y: ctx.y },
+    end: { x: PAGE_W - MARGIN_X, y: ctx.y },
+    thickness,
+    color,
+  });
+  advance(ctx, 8);
 }
 
-export function buildJournalPdf(input: {
+/**
+ * Build a branded, print-friendly journal PDF.
+ * Never writes to public storage. Does not omit or ASCII-replace characters;
+ * unsupported glyphs may render blank, with an explicit coverage warning.
+ */
+export async function buildJournalPdf(input: {
   displayName: string | null;
   exportedAt: Date;
   order: "narrative" | "chronological";
   entries: ExportJournalEntry[];
-}): Buffer {
-  const doc = new PdfDoc();
+}): Promise<{ buffer: Buffer; fontCoverageWarning: string | null }> {
+  const fontBytes = loadUnicodeFontBytes();
+  let unsupported = 0;
+  for (const e of input.entries) {
+    unsupported += countUnsupportedExportGlyphs(e.plaintext, fontBytes);
+    if (e.title) unsupported += countUnsupportedExportGlyphs(e.title, fontBytes);
+    if (e.thought) unsupported += countUnsupportedExportGlyphs(e.thought, fontBytes);
+  }
+  const fontCoverageWarning =
+    unsupported > 0 ? PDF_FONT_COVERAGE_WARNING : null;
+
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setTitle("ONE STORY — My Journey");
+  doc.setAuthor("ONE STORY");
+  doc.setCreator("ONE STORY journal export");
+
+  const unicodeFont = await doc.embedFont(fontBytes, {
+    subset: true,
+  });
+
+  const first = doc.addPage([PAGE_W, PAGE_H]);
+  fillParchment(first);
+
+  const ctx: DrawCtx = {
+    doc,
+    page: first,
+    font: unicodeFont,
+    y: PAGE_H - MARGIN_TOP,
+    pageIndex: 1,
+  };
 
   // Cover
-  doc.beginPage();
-  doc.advance(80);
-  doc.text("ONE STORY", MARGIN_X, doc.getY(), 11, GOLD, "Helvetica");
-  doc.advance(28);
-  doc.line(MARGIN_X, doc.getY() + 8, MARGIN_X + 72, doc.getY() + 8, GOLD, 1);
-  doc.advance(36);
-  doc.text("MY JOURNEY", MARGIN_X, doc.getY(), 28, ETERNITY, "Times-Bold");
-  doc.advance(36);
-  doc.drawWrapped(
+  advance(ctx, 80);
+  drawText(ctx, "ONE STORY", 11, GOLD);
+  advance(ctx, 28);
+  ctx.page.drawLine({
+    start: { x: MARGIN_X, y: ctx.y + 8 },
+    end: { x: MARGIN_X + 72, y: ctx.y + 8 },
+    thickness: 1,
+    color: GOLD,
+  });
+  advance(ctx, 36);
+  drawText(ctx, "MY JOURNEY", 28, ETERNITY);
+  advance(ctx, 36);
+  drawWrapped(
+    ctx,
     "A personal record of my journey through Scripture.",
     13,
     20,
     GRAPHITE,
-    "Times-Roman",
   );
-  doc.advance(24);
+  advance(ctx, 24);
   if (input.displayName) {
-    doc.drawWrapped(input.displayName, 12, 18, EARTH, "Times-Roman");
-    doc.advance(8);
+    drawWrapped(ctx, input.displayName, 12, 18, EARTH);
+    advance(ctx, 8);
   }
-  doc.drawWrapped(
+  drawWrapped(
+    ctx,
     `Exported ${input.exportedAt.toISOString().slice(0, 10)}`,
     10,
     14,
     ASH,
-    "Helvetica",
   );
-  doc.advance(12);
-  doc.drawWrapped(
-    input.order === "narrative" ? "Organized in narrative order." : "Organized chronologically.",
+  advance(ctx, 12);
+  drawWrapped(
+    ctx,
+    input.order === "narrative"
+      ? "Organized in narrative order."
+      : "Organized chronologically.",
     10,
     14,
     ASH,
-    "Helvetica",
   );
+  if (fontCoverageWarning) {
+    advance(ctx, 16);
+    drawWrapped(ctx, fontCoverageWarning, 10, 14, EARTH);
+  }
 
-  // Entries
   let currentPart: string | null = null;
   for (const e of input.entries) {
     const partLabel =
@@ -334,46 +297,43 @@ export function buildJournalPdf(input: {
 
     if (input.order === "narrative" && partLabel && partLabel !== currentPart) {
       currentPart = partLabel;
-      doc.ensureSpace(48);
-      doc.advance(20);
-      doc.line(MARGIN_X, doc.getY() + 4, PAGE_W - MARGIN_X, doc.getY() + 4, GOLD, 0.7);
-      doc.advance(18);
-      doc.drawWrapped(partLabel.toUpperCase(), 11, 16, GOLD, "Helvetica");
-      doc.advance(6);
+      ensureSpace(ctx, 48);
+      advance(ctx, 20);
+      drawRule(ctx, GOLD, 0.7);
+      drawWrapped(ctx, partLabel.toUpperCase(), 11, 16, GOLD);
+      advance(ctx, 6);
     }
 
-    doc.ensureSpace(72);
-    doc.advance(14);
+    ensureSpace(ctx, 72);
+    advance(ctx, 14);
     const day =
       e.dayNumber != null ? `Day ${String(e.dayNumber).padStart(3, "0")}` : "Day —";
     const title = e.title ?? "A devotion from your journey";
-    doc.drawWrapped(`${day}  ·  ${title}`, 14, 20, ETERNITY, "Times-Bold");
-    doc.drawWrapped(
-      `Entry date: ${e.updatedAt.slice(0, 10)}`,
-      9,
-      12,
-      ASH,
-      "Helvetica",
-    );
-    doc.advance(6);
+    drawWrapped(ctx, `${day}  ·  ${title}`, 14, 20, ETERNITY);
+    drawWrapped(ctx, `Entry date: ${e.updatedAt.slice(0, 10)}`, 9, 12, ASH);
+    advance(ctx, 6);
 
     if (e.thought) {
-      doc.drawWrapped(e.thought, 11, 16, GRAPHITE, "Helvetica-Oblique", 8);
-      doc.advance(8);
+      // Use the Unicode font for thought text so international characters are not lost.
+      drawWrapped(ctx, e.thought, 11, 16, GRAPHITE, ctx.font, 8);
+      advance(ctx, 8);
     }
 
-    doc.drawWrapped("MY RESPONSE", 10, 14, GOLD, "Helvetica");
-    doc.advance(4);
-    doc.drawWrapped(e.plaintext, 12, 18, GRAPHITE, "Times-Roman");
-    doc.advance(8);
-    doc.line(MARGIN_X, doc.getY() + 2, PAGE_W - MARGIN_X, doc.getY() + 2, ASH, 0.4);
+    drawWrapped(ctx, "MY RESPONSE", 10, 14, GOLD);
+    advance(ctx, 4);
+    drawWrapped(ctx, e.plaintext, 12, 18, GRAPHITE);
+    advance(ctx, 8);
+    drawRule(ctx, ASH, 0.4);
   }
 
   if (input.entries.length === 0) {
-    doc.ensureSpace(40);
-    doc.advance(24);
-    doc.drawWrapped("No journal entries in this export scope.", 12, 18, ASH, "Times-Roman");
+    ensureSpace(ctx, 40);
+    advance(ctx, 24);
+    drawWrapped(ctx, "No journal entries in this export scope.", 12, 18, ASH);
   }
 
-  return doc.build();
+  drawPageNumber(ctx.page, ctx.font, ctx.pageIndex);
+
+  const bytes = await doc.save();
+  return { buffer: Buffer.from(bytes), fontCoverageWarning };
 }

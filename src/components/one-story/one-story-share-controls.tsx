@@ -28,18 +28,18 @@ export function OneStoryShareControls({
   }
 
   if (!allowShare) {
-    return (
-      <div className="os-share-row">
-        <span style={{ color: "var(--os-ash)" }}>
-          Public share link after publish: {path}
-        </span>
-        {pdfUrl ? (
+    // Unpublished / owner-testing fixtures: never advertise restricted or future URLs.
+    // Published pages pass allowShare=true and use the canonical public path.
+    if (pdfUrl) {
+      return (
+        <div className="os-share-row">
           <a href={pdfUrl} target="_blank" rel="noreferrer">
             Preview PDF
           </a>
-        ) : null}
-      </div>
-    );
+        </div>
+      );
+    }
+    return null;
   }
 
   return (
