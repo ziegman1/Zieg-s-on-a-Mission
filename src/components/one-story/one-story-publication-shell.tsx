@@ -44,7 +44,10 @@ export function OneStoryPublicationShell({
       <OneStorySiteFooter
         surface={surface}
         mode={mode}
-        showFutureLinks={mode === "preview"}
+        showFutureLinks={
+          mode === "preview" ||
+          process.env.NEXT_PUBLIC_ONE_STORY_SUBSCRIPTIONS_ENABLED?.trim() === "1"
+        }
       />
     </div>
   );

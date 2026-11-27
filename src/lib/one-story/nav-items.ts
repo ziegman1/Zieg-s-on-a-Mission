@@ -13,6 +13,8 @@ const readerAuthPublic =
   process.env.NEXT_PUBLIC_ONE_STORY_READER_AUTH_ENABLED?.trim() === "1";
 const journeyPublic =
   process.env.NEXT_PUBLIC_ONE_STORY_JOURNEY_ENABLED?.trim() === "1";
+const subscriptionsPublic =
+  process.env.NEXT_PUBLIC_ONE_STORY_SUBSCRIPTIONS_ENABLED?.trim() === "1";
 
 export type OneStoryNavItem = {
   id: string;
@@ -52,9 +54,16 @@ export function defaultOneStoryNavItems(
     {
       id: "subscribe",
       label: "Daily Devotions",
-      href: isPreview ? oneStorySubscribeHref(surface) : undefined,
-      available: isPreview,
-      note: "Coming later",
+      href:
+        isPreview || subscriptionsPublic
+          ? oneStorySubscribeHref(surface)
+          : undefined,
+      available: isPreview || subscriptionsPublic,
+      note: isPreview
+        ? "Preview"
+        : subscriptionsPublic
+          ? undefined
+          : "Coming later",
     },
     {
       id: "about",

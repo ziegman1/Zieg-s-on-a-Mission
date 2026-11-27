@@ -12,6 +12,8 @@ import { formatPartRomanLabel } from "@/lib/one-story/roman";
 import type { OneStorySurface } from "@/lib/one-story/site";
 import { getZoamPublicOrigin } from "@/lib/one-story/site";
 import { isOneStoryPrelaunch } from "@/lib/one-story/prelaunch";
+import { oneStorySubscribeHref } from "@/lib/one-story/site";
+import { isOneStorySubscriptionsEnabled } from "@/lib/one-story/subscriptions/config";
 import type { OneStoryDevotionRecord, OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryCover } from "./one-story-cover";
 import { OneStoryEngageInvite } from "./one-story-engage-invite";
@@ -206,11 +208,24 @@ export function OneStoryLanding({
 
       <aside className="os-subscribe-reserve" aria-label="Daily email journey">
         <h2>Daily Journey</h2>
-        <p>
-          A free email subscription will deliver each devotion in sequence, beginning with Day 001 —
-          no account required. Public enrollment remains disabled until owner activation; the
-          journey begins soon.
-        </p>
+        {isOneStorySubscriptionsEnabled() ? (
+          <>
+            <p>
+              A free email subscription delivers each devotion in sequence, beginning with Day 001 —
+              no account required.
+            </p>
+            <p style={{ marginTop: "1rem" }}>
+              <Link href={oneStorySubscribeHref(surface)} className="os-cta">
+                Begin daily email
+              </Link>
+            </p>
+          </>
+        ) : (
+          <p>
+            A free email subscription will deliver each devotion in sequence, beginning with Day 001 —
+            no account required. Public enrollment remains disabled until owner activation.
+          </p>
+        )}
       </aside>
 
       {!isPreview ? (

@@ -8,11 +8,13 @@ export const maxDuration = 60;
 /**
  * Protected ONE STORY delivery worker.
  * Fail closed when ONE_STORY_DAILY_DELIVERY_ENABLED is off.
- * Not registered in vercel.json during Phase 5B (do not activate production cron).
  *
- * Recommended future schedule (requires Vercel Pro for sub-daily cron):
- *   every 15 minutes — supports prompt Day 001 after confirm + morning runs.
- * Hobby plan only allows daily cron — document cost before enabling.
+ * Production (Vercel Hobby): registered once daily at 10:00 UTC.
+ * That is 5:00 AM Eastern Standard Time and 6:00 AM Eastern Daylight Time.
+ * Eligibility still uses America/New_York nextEligibleAt + Eastern calendar-day guards.
+ * Day 001 after confirm is sent by the post-confirm path, not this cron.
+ *
+ * Pro upgrade (owner-approved expense): prefer every-15-minute cron for nearer-to-5 AM EDT runs.
  */
 export async function GET(request: Request) {
   const auth = authorizeCronRequest(request);
