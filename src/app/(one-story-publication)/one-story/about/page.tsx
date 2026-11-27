@@ -20,6 +20,14 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "About ONE STORY — a publication of Zieg's on a Mission exploring Scripture through music and daily devotion.",
     alternates: { canonical },
+    openGraph: {
+      title: "About | ONE STORY",
+      description:
+        "About ONE STORY — a publication of Zieg's on a Mission exploring Scripture through music and daily devotion.",
+      url: canonical,
+      siteName: "ONE STORY",
+      type: "website",
+    },
   };
 }
 

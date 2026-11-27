@@ -21,6 +21,21 @@ import {
   oneStoryCanonicalRedirectsEnabled,
 } from "@/lib/one-story/site";
 
+function withHostCacheIsolation(response: NextResponse): NextResponse {
+  // Prevent CDN/shared caches from mixing ZOAM and ONE STORY host responses
+  // (especially robots.txt / sitemap.xml / publication HTML).
+  const existingVary = response.headers.get("Vary");
+  const varyParts = new Set(
+    (existingVary ?? "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean),
+  );
+  varyParts.add("Host");
+  response.headers.set("Vary", [...varyParts].join(", "));
+  return response;
+}
+
 function withOneStoryHeaders(
   req: NextRequest,
   surface: "zoam" | "standalone",
@@ -33,11 +48,15 @@ function withOneStoryHeaders(
   requestHeaders.set("x-pathname", req.nextUrl.pathname);
 
   if (init?.rewriteUrl) {
-    return NextResponse.rewrite(init.rewriteUrl, {
-      request: { headers: requestHeaders },
-    });
+    return withHostCacheIsolation(
+      NextResponse.rewrite(init.rewriteUrl, {
+        request: { headers: requestHeaders },
+      }),
+    );
   }
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  return withHostCacheIsolation(
+    NextResponse.next({ request: { headers: requestHeaders } }),
+  );
 }
 
 /**
@@ -93,6 +112,7 @@ export function proxy(req: NextRequest) {
   // ——— Standard ZOAM / preview handling ———
   const isMissionHub = path === "/community" || path.startsWith("/community/");
   const isOneStoryZoam = path === "/one-story" || path.startsWith("/one-story/");
+  const isSeoDocument = path === "/robots.txt" || path === "/sitemap.xml";
   const needsPathname = path.startsWith("/admin") || isMissionHub || isOneStoryZoam;
 
   let response: NextResponse;
@@ -104,6 +124,10 @@ export function proxy(req: NextRequest) {
     response = NextResponse.next({ request: { headers: requestHeaders } });
   } else {
     response = NextResponse.next();
+  }
+
+  if (isSeoDocument) {
+    response = withHostCacheIsolation(response);
   }
 
   if (isMissionHub) {
@@ -119,5 +143,9 @@ export function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
+    // Dotted SEO documents are excluded by the catch-all above; include explicitly
+    // so host isolation headers + Vary: Host apply per publication/ZOAM host.
+    "/robots.txt",
+    "/sitemap.xml",
   ],
 };

@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import { OneStoryPublicationShell } from "@/components/one-story/one-story-publication-shell";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
-import {
-  absoluteOneStoryCanonicalHomeUrl,
-  getOneStorySeoOrigin,
-  getZoamPublicOrigin,
-} from "@/lib/one-story/site";
+import { getOneStorySeoOrigin, getZoamPublicOrigin } from "@/lib/one-story/site";
 
 const DESCRIPTION =
   "A biblical journey through Scripture — original music and daily devotionals exploring the one unfolding story of God.";
@@ -26,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: "ONE STORY",
       description: DESCRIPTION,
-      url: absoluteOneStoryCanonicalHomeUrl(),
+      // Page-level generateMetadata must set openGraph.url (avoid forcing home on all routes).
       siteName: "ONE STORY",
       type: "website",
       locale: "en_US",
@@ -46,9 +42,6 @@ export async function generateMetadata(): Promise<Metadata> {
         { url: "/icon.png", type: "image/png", sizes: "32x32" },
       ],
       apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    },
-    alternates: {
-      canonical: absoluteOneStoryCanonicalHomeUrl(),
     },
   };
 }

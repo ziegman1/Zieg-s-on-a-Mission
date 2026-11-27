@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { OneStoryDevotionView } from "@/components/one-story/one-story-devotion-view";
 import {
@@ -65,6 +66,8 @@ export default async function OneStoryDayPage({
 }: {
   params: Promise<{ dayNumber: string }>;
 }) {
+  // Opt into a true request so unpublished days can emit HTTP 404 (not a soft shell 200).
+  await connection();
   const surface = await getOneStoryRequestSurface();
   const { dayNumber: raw } = await params;
   const day = parseDayNumberParam(raw);

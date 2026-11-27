@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { OneStoryPartView } from "@/components/one-story/one-story-part-view";
 import {
@@ -55,6 +56,7 @@ export default async function OneStoryPartPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const surface = await getOneStoryRequestSurface();
   const { slug } = await params;
   const part = await getPartBySlug(slug).catch(() => null);

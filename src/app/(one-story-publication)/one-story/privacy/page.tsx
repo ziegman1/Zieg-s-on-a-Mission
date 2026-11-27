@@ -19,6 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Privacy",
     description: "Privacy information for the ONE STORY publication.",
     alternates: { canonical },
+    openGraph: {
+      title: "Privacy | ONE STORY",
+      description: "Privacy information for the ONE STORY publication.",
+      url: canonical,
+      siteName: "ONE STORY",
+      type: "website",
+    },
   };
 }
 

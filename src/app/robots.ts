@@ -1,42 +1,33 @@
 import type { MetadataRoute } from "next";
-import { LEGAL_CONFIG } from "@/data/legal-config";
-import { getOneStorySeoOrigin } from "@/lib/one-story/site";
+import { headers } from "next/headers";
+import {
+  buildRobotsPlan,
+  resolveSeoSurfaceFromHost,
+} from "@/lib/one-story/seo-surface";
 
 /**
- * Robots guidance for the ZOAM deployment.
- * Only when SEO canonical metadata is activated for the independent origin,
- * discourage indexing of legacy `/one-story` paths on the ZOAM host.
- * Draft/admin routes remain disallowed.
+ * Host-specific robots:
+ * - ONE STORY publication host → independent Host + sitemap
+ * - ZOAM host → storefront Host + sitemap (disallows /one-story when SEO cutover is on)
  */
-export default function robots(): MetadataRoute.Robots {
-  const zoamBase = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || LEGAL_CONFIG.siteUrl).replace(
-    /\/$/,
-    "",
-  );
-  const oneStorySeoOrigin = getOneStorySeoOrigin();
-
-  const disallow = [
-    "/admin/",
-    "/api/",
-    "/community/login",
-    "/community/join",
-    "/cart",
-    "/checkout",
-  ];
-
-  if (oneStorySeoOrigin) {
-    disallow.push("/one-story/", "/one-story");
-  }
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const headerStore = await headers();
+  const host =
+    headerStore.get("x-one-story-host") ??
+    headerStore.get("host")?.split(",")[0]?.trim() ??
+    null;
+  const surface = resolveSeoSurfaceFromHost(host);
+  const plan = buildRobotsPlan(surface);
 
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow,
+        disallow: plan.disallow,
       },
     ],
-    sitemap: `${zoamBase}/sitemap.xml`,
-    host: zoamBase.replace(/^https?:\/\//, ""),
+    sitemap: plan.sitemap,
+    host: plan.host,
   };
 }
