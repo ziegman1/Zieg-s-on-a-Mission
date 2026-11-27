@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { OneStoryPublicationShell } from "@/components/one-story/one-story-publication-shell";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
-import { getOneStorySeoOrigin, getZoamPublicOrigin } from "@/lib/one-story/site";
+import {
+  getOneStoryDefaultOgImageUrl,
+  getOneStorySeoOrigin,
+  getZoamPublicOrigin,
+} from "@/lib/one-story/site";
 
 const DESCRIPTION =
   "A biblical journey through Scripture — original music and daily devotionals exploring the one unfolding story of God.";
@@ -9,6 +13,7 @@ const DESCRIPTION =
 export async function generateMetadata(): Promise<Metadata> {
   const seoOrigin = getOneStorySeoOrigin();
   const base = new URL(seoOrigin ?? getZoamPublicOrigin());
+  const ogImage = getOneStoryDefaultOgImageUrl();
 
   return {
     title: {
@@ -26,11 +31,13 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: "ONE STORY",
       type: "website",
       locale: "en_US",
+      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: "ONE STORY",
       description: DESCRIPTION,
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
     robots: {
       index: true,

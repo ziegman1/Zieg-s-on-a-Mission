@@ -58,7 +58,7 @@ export function countUnsupportedExportGlyphs(text: string, fontBytes?: Uint8Arra
 }
 
 export const PDF_FONT_COVERAGE_WARNING =
-  "Some characters in this journal are not available in the embedded export font and may appear blank in the PDF. Download Markdown or JSON for a complete lossless copy. Expanded international font coverage is planned before public launch.";
+  "Some characters in this journal are not available in the embedded export font and may appear blank in the PDF. Download Markdown or JSON for a complete lossless copy. Expanded international font coverage (including CJK) is recorded as a postlaunch improvement.";
 
 function wrapLines(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
   const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");

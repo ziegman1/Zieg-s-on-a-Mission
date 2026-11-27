@@ -7,8 +7,16 @@ import {
   renderTransactionalEmail,
   type TransactionalEmailKind,
 } from "@/lib/one-story/email/transactional";
+import {
+  previewOneStoryWelcomeEmail,
+  welcomeEmailApproachesGmailClip,
+} from "@/lib/one-story/email/welcome-email";
 import { OS_EMAIL_PREVIEW_FICTIONAL } from "@/lib/one-story/email/brand";
-import { getConfiguredOneStoryPublicOrigin } from "@/lib/one-story/site";
+import {
+  absoluteOneStoryCanonicalDayUrl,
+  absoluteOneStoryCanonicalEngagingUrl,
+  getConfiguredOneStoryPublicOrigin,
+} from "@/lib/one-story/site";
 import { formatDayNumber } from "@/lib/one-story/day-url";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +52,32 @@ export async function GET(req: Request) {
   const origin = getConfiguredOneStoryPublicOrigin() ?? "https://onestoryjourney.com";
 
   if (transactional) {
+    if (transactional === "welcome") {
+      const rendered = previewOneStoryWelcomeEmail({
+        firstName: OS_EMAIL_PREVIEW_FICTIONAL.firstName,
+        siteUrl: origin,
+        guideUrl: absoluteOneStoryCanonicalEngagingUrl(),
+        dayOneUrl: absoluteOneStoryCanonicalDayUrl(1),
+        manageUrl: OS_EMAIL_PREVIEW_FICTIONAL.manageUrl,
+        unsubscribeUrl: OS_EMAIL_PREVIEW_FICTIONAL.unsubscribeUrl,
+      });
+      return NextResponse.json(
+        {
+          kind: "transactional",
+          label: "welcome",
+          subject: rendered.subject,
+          previewText: rendered.previewText,
+          html: rendered.html,
+          text: rendered.text,
+          estimatedHtmlBytes: rendered.estimatedHtmlBytes,
+          approachesGmailClip: welcomeEmailApproachesGmailClip(
+            rendered.estimatedHtmlBytes,
+          ),
+        },
+        { headers: NO_STORE },
+      );
+    }
+
     if (!TX_KINDS.has(transactional as TransactionalEmailKind)) {
       return NextResponse.json({ error: "Unknown transactional template." }, { status: 400, headers: NO_STORE });
     }

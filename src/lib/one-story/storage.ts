@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getSupabaseStorageAdmin } from "@/lib/supabase/storage-admin";
-import { mapSupabaseStorageErrorMessage } from "@/lib/newsletter/newsletter-upload-errors-client";
+import { mapOneStoryStorageErrorMessage } from "@/lib/one-story/storage-errors";
 import {
   ONE_STORY_ASSETS_BUCKET,
   ONE_STORY_AUDIO_MAX_BYTES,
@@ -81,17 +81,9 @@ export async function uploadOneStoryPdf(
     upsert: false,
   });
   if (error) {
-    const mapped = mapSupabaseStorageErrorMessage(
-      error.message || "Upload failed",
-      error.statusCode,
-      "pdf",
+    throw new Error(
+      mapOneStoryStorageErrorMessage(error.message || "Upload failed", error.statusCode, "pdf"),
     );
-    if (/bucket not found|not found/i.test(error.message || "")) {
-      throw new Error(
-        `${mapped} Create the private "${ONE_STORY_ASSETS_BUCKET}" bucket on the development Supabase project (see docs/one-story-storage.md). Do not apply storage SQL to production in this phase.`,
-      );
-    }
-    throw new Error(mapped);
   }
 
   return { url: oneStoryPdfDownloadPath(devotionId), path };
@@ -136,17 +128,16 @@ async function uploadBytes(
     upsert,
   });
   if (error) {
-    const mapped = mapSupabaseStorageErrorMessage(
-      error.message || "Upload failed",
-      error.statusCode,
-      contentType.startsWith("image/") ? "image" : "pdf",
+    const kind = contentType.startsWith("image/")
+      ? "image"
+      : contentType.startsWith("audio/")
+        ? "audio"
+        : contentType === "application/pdf"
+          ? "book"
+          : "pdf";
+    throw new Error(
+      mapOneStoryStorageErrorMessage(error.message || "Upload failed", error.statusCode, kind),
     );
-    if (/bucket not found|not found/i.test(error.message || "")) {
-      throw new Error(
-        `${mapped} Create/update the private "${ONE_STORY_ASSETS_BUCKET}" bucket (see docs/one-story-storage.md). Do not apply storage SQL to production without approval.`,
-      );
-    }
-    throw new Error(mapped);
   }
 }
 
@@ -267,12 +258,30 @@ export async function findOneStoryAudioPath(
   const names = await listOneStoryPartFiles(partId);
   const meta = await readOneStoryPartMediaMeta(partId);
 
+  const normalizeAudioContentType = (ext: string, declared?: string | null): string => {
+    const d = (declared || "").toLowerCase();
+    if (ext === "wav" || d.includes("wav")) return "audio/wav";
+    if (ext === "ogg" || d.includes("ogg")) return "audio/ogg";
+    if (
+      ext === "m4a" ||
+      ext === "aac" ||
+      d.includes("m4a") ||
+      d.includes("aac") ||
+      d === "audio/mp4"
+    ) {
+      // Browsers resolve M4A duration/seeking more reliably with audio/mp4 than audio/x-m4a.
+      return "audio/mp4";
+    }
+    if (d === "audio/mpeg" || d === "audio/mp3") return "audio/mpeg";
+    return d || "audio/mpeg";
+  };
+
   if (meta.audioExt) {
     const expected = `audio.${meta.audioExt}`;
     if (names.some((n) => n.toLowerCase() === expected.toLowerCase())) {
       return {
         path: buildOneStoryAudioPath(partId, meta.audioExt),
-        contentType: meta.audioContentType || "audio/mpeg",
+        contentType: normalizeAudioContentType(meta.audioExt, meta.audioContentType),
       };
     }
   }
@@ -280,15 +289,10 @@ export async function findOneStoryAudioPath(
   const audio = names.find((n) => /^audio\./i.test(n));
   if (!audio) return null;
   const ext = audio.split(".").pop()?.toLowerCase() || "mp3";
-  const contentType =
-    ext === "wav"
-      ? "audio/wav"
-      : ext === "ogg"
-        ? "audio/ogg"
-        : ext === "m4a" || ext === "aac"
-          ? "audio/mp4"
-          : "audio/mpeg";
-  return { path: `${prefix}/${audio}`, contentType };
+  return {
+    path: `${prefix}/${audio}`,
+    contentType: normalizeAudioContentType(ext, meta.audioContentType),
+  };
 }
 
 export async function findOneStoryBookPdfPath(partId: string): Promise<string | null> {

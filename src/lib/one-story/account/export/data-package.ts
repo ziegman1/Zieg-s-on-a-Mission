@@ -99,7 +99,7 @@ export async function buildPersonalDataPackage(input: {
         subscriptions: {
           dailyEmail: null,
           note:
-            "Daily email subscriptions are not implemented. Future subscription consent will be listed here and controlled separately from account deletion.",
+            "Daily email subscriptions are managed separately from this reader-account export. Consent, pause, and unsubscribe remain on the subscription manage flow.",
         },
         excluded: [
           "authentication secrets",
@@ -215,7 +215,7 @@ export async function buildPersonalDataPackage(input: {
       subscriptions: {
         dailyEmail: null,
         note:
-          "Daily email subscriptions are not implemented. Future subscription consent will be listed here and controlled separately from account deletion.",
+          "Daily email subscriptions are managed separately from this reader-account export. Consent, pause, and unsubscribe remain on the subscription manage flow.",
       },
       excluded: [
         "authentication secrets",

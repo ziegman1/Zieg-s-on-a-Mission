@@ -172,7 +172,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--os-ash);
+  color: rgba(244, 240, 232, 0.82);
   margin: 1.5rem 0 0;
 }
 
@@ -211,7 +211,7 @@
   font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
   font-size: 0.8rem;
   letter-spacing: 0.06em;
-  color: var(--os-ash);
+  color: rgba(244, 240, 232, 0.78);
   margin: 2.25rem 0 0;
 }
 
@@ -287,16 +287,40 @@
   border-color: var(--os-gold-ink);
 }
 
+/* Dark heroes: keep hover readable (parchment on eternity). */
+.os-hero .os-cta:hover,
+.os-part-hero .os-cta:hover,
+.os-prelaunch-hero .os-cta:hover {
+  background: transparent;
+  color: var(--os-parchment);
+  border-color: rgba(244, 240, 232, 0.55);
+}
+
 .os-cta-ghost {
   background: transparent;
+  color: var(--os-eternity);
+  border-color: var(--os-rule-strong);
+}
+
+.os-cta-ghost:hover {
+  border-color: var(--os-gold-ink);
+  color: var(--os-gold-ink);
+  background: transparent;
+}
+
+/* Ghost on dark panels (heroes / eternity chrome). */
+.os-hero .os-cta-ghost,
+.os-part-hero .os-cta-ghost,
+.os-journey-hero .os-cta-ghost {
   color: var(--os-parchment);
   border-color: rgba(244, 240, 232, 0.35);
 }
 
-.os-cta-ghost:hover {
+.os-hero .os-cta-ghost:hover,
+.os-part-hero .os-cta-ghost:hover,
+.os-journey-hero .os-cta-ghost:hover {
   border-color: var(--os-gold);
   color: var(--os-gold);
-  background: transparent;
 }
 
 .os-cta-compact {
@@ -511,7 +535,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--os-gold);
+  color: var(--os-gold-ink);
   margin: 0 0 0.75rem;
   font-weight: 500;
 }
@@ -549,7 +573,7 @@
   font-size: 0.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--os-ash);
+  color: rgba(244, 240, 232, 0.82);
   margin: 0 0 0.65rem;
 }
 
@@ -700,7 +724,7 @@
 .os-audio-time {
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
-  color: var(--os-ash);
+  color: rgba(244, 240, 232, 0.78);
   min-width: 5.5rem;
 }
 
@@ -1558,6 +1582,15 @@
   margin-right: 0.25rem;
 }
 
+.os-esv-notice {
+  margin: 2rem 0 0;
+  font-family: var(--os-font-sans, system-ui, sans-serif);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--os-ash);
+  max-width: 42rem;
+}
+
 .os-nav {
   display: flex;
   flex-wrap: wrap;
@@ -1743,7 +1776,7 @@
   font-family: var(--font-os-cinzel), Cinzel, serif;
   font-size: 0.72rem;
   letter-spacing: 0.24em;
-  color: var(--os-gold);
+  color: var(--os-gold-ink);
   margin: 0 0 1rem;
 }
 
@@ -2012,7 +2045,12 @@
 }
 
 .os-account-input:focus {
-  outline: none;
+  border-bottom-color: var(--os-gold);
+}
+
+.os-account-input:focus-visible {
+  outline: 2px solid var(--os-gold);
+  outline-offset: 2px;
   border-bottom-color: var(--os-gold);
 }
 

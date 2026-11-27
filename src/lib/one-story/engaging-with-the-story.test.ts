@@ -79,10 +79,12 @@ describe("Engaging with the Story editorial source", () => {
     expect(section.headingBefore).toBe("Before you begin");
     expect(section.linkLabel).toBe("Engaging with the Story");
     expect(section.html).toContain("Before you begin");
-    expect(section.html).toContain(
+    expect(section.html).toContain("#763B35");
+    expect(section.text).toContain("entirely optional");
+    expect(section.text).toContain("Your journey begins at the beginning.");
+    expect(section.text).toContain(
       "https://onestoryjourney.com/engaging-with-the-story",
     );
-    expect(section.text).toContain("Before beginning your journey");
     expect(absoluteOneStoryCanonicalEngagingUrl()).toMatch(
       /engaging-with-the-story$/,
     );

@@ -87,9 +87,24 @@ export const ONE_STORY_ENGAGE_GUIDE = {
     linkLabel: "Discover how to engage with each devotion",
   },
   welcomeEmail: {
+    brandLine: "ONE STORY",
+    kicker: "A Journey Through Scripture",
+    heroLine: "Before our story began, His already was.",
+    greeting: "Welcome to ONE STORY.",
+    openingParagraphs: [
+      "The Bible is not merely a collection of stories about God. It is one unfolding story in which we discover who God is, who we are, and how our existence finds its meaning in Him.",
+      "Through original music, daily devotions, Scripture and personal reflection, we will journey through that narrative together, beginning before the foundations of the world and following the unfolding purposes of God throughout Scripture.",
+      "The purpose of this journey is not simply to discover something new about the biblical narrative, but to encounter the One whose story gives meaning to our own.",
+    ] as const,
     beforeYouBeginHeading: "Before you begin",
     beforeYouBeginBody:
-      "Each ONE STORY devotion is intentionally designed to help you encounter truth, wrestle with its meaning, discover its foundation in Scripture, and respond to what God has revealed.\n\nBefore beginning your journey, we invite you to discover the purpose of each devotional element.",
+      "Each devotion has been intentionally designed to invite you beyond simply reading. The lyrics draw you into the story, the thought challenges your understanding, Scripture grounds your discovery, and the reflection explores its implications. The response and prayer invite you to consider how what you have discovered might shape the way you live.",
+    accountInvite:
+      "You are also invited to create a free personal account, where you can record your reflections, preserve your journal and continue your journey across devices. An account is entirely optional.",
+    paceNote: "There is no need to catch up with anyone else. Your journey begins at the beginning.",
+    tagline: "One story. One day at a time.",
+    closing: "Welcome to the journey.",
+    /** Link into the full guide — do not duplicate element-by-element copy here. */
     linkLabel: "Engaging with the Story",
   },
   disclosure: {

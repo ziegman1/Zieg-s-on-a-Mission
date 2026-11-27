@@ -274,6 +274,22 @@ export function absoluteOneStoryCanonicalEngagingUrl(): string {
 }
 
 /**
+ * Default branded Open Graph image URL when the owner provides one.
+ * Empty / unset → no invented placeholder; pages omit og:image until configured.
+ */
+export function getOneStoryDefaultOgImageUrl(): string | null {
+  const raw = process.env.ONE_STORY_DEFAULT_OG_IMAGE_URL?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Normalize a request pathname for allowlist checks.
  * Rejects traversal / null-byte forms; deny-by-default on decode failure.
  */

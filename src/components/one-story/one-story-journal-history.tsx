@@ -100,6 +100,7 @@ export function OneStoryJournalHistory({
         <input
           type="search"
           placeholder="Search my reflections"
+          aria-label="Search my reflections"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"

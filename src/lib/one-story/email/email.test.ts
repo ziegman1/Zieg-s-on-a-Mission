@@ -7,7 +7,10 @@ import {
 import { buildPreviewText } from "@/lib/one-story/email/escape";
 import { formatPartHeading, toRomanNumeral } from "@/lib/one-story/email/brand";
 import { renderTransactionalEmail } from "@/lib/one-story/email/transactional";
-import { buildOneStoryWelcomeEngageSection } from "@/lib/one-story/email/welcome-email";
+import {
+  buildOneStoryWelcomeEngageSection,
+  renderOneStoryWelcomeEmail,
+} from "@/lib/one-story/email/welcome-email";
 import { OS_EMAIL_LAYOUT } from "@/lib/one-story/email/brand";
 import { ONE_STORY_ENGAGE_GUIDE } from "@/lib/one-story/engaging-with-the-story";
 
@@ -96,6 +99,11 @@ describe("ONE STORY editorial devotion email", () => {
     expect(rendered.html).toContain("(ESV)");
     expect(rendered.html).toContain("“Before the mountains");
     expect(rendered.html).toContain("No measure.<br/>No morning.");
+    expect(rendered.html).toContain('class="os-email-lyrics"');
+    expect(rendered.html).toContain("font-style:italic");
+    expect(rendered.html).toContain('class="os-email-thought"');
+    expect(rendered.html).toContain("font-weight:700");
+    expect(rendered.html).not.toMatch(/>Ada,</);
     expect(rendered.html).toContain("First paragraph of reflection.");
     expect(rendered.html).toContain("Second paragraph stays together.");
     expect(rendered.html).toContain('href="https://onestoryjourney.com/day/001#my-response"');
@@ -104,18 +112,20 @@ describe("ONE STORY editorial devotion email", () => {
     expect(rendered.html).not.toContain("Download the PDF");
     expect(rendered.html).toContain("Manage Subscription");
     expect(rendered.html).toContain("Unsubscribe");
+    expect(rendered.html).toContain("You are receiving this email because you subscribed to ONE STORY");
+    expect(rendered.html).toContain("ESV® Bible");
     expect(rendered.html).toContain("/privacy");
     expect(rendered.html).not.toContain("private journal entry");
     expect(rendered.html).not.toContain("<script");
   });
 
-  it("escapes HTML in subscriber and devotion fields", () => {
+  it("escapes HTML in devotion fields", () => {
     const rendered = renderDevotionEmail(
       sample({
-        firstName: `<img src=x onerror=alert(1)>`,
         title: `Day <b>One</b>`,
         thought: `Thought with <script>alert(1)</script>`,
         lyrics: `Line & <em>emphasis</em>`,
+        reflection: `Note with <img src=x onerror=alert(1)>`,
       }),
     );
     expect(rendered.html).not.toContain("<script>alert(1)</script>");
@@ -207,7 +217,11 @@ describe("ONE STORY transactional email identity", () => {
       expiresLabel: "24 hours",
     });
     expect(rendered.subject).toContain("Confirm");
-    expect(rendered.html).toContain("Confirm subscription");
+    expect(rendered.html).toContain("Begin your journey.");
+    expect(rendered.html).toContain("Confirm My Subscription");
+    expect(rendered.html).toContain("Ada, you're one step away");
+    expect(rendered.html).toContain("beginning with Day 001");
+    expect(rendered.html).toContain("expires in 24 hours");
     expect(rendered.html).toContain("#141B22");
     expect(rendered.html).toContain("#F4F0E8");
     expect(rendered.text).toContain("Day 001");
@@ -223,9 +237,41 @@ describe("ONE STORY transactional email identity", () => {
     expect(section.bodyBefore).toBe(
       ONE_STORY_ENGAGE_GUIDE.welcomeEmail.beforeYouBeginBody,
     );
-    expect(section.html).toContain("Engaging with the Story");
+    expect(section.html).toContain("#763B35");
+    expect(section.html).not.toContain(
+      `>${ONE_STORY_ENGAGE_GUIDE.welcomeEmail.linkLabel}</a>`,
+    );
     expect(section.text).toContain(
       "https://onestoryjourney.com/engaging-with-the-story",
     );
+  });
+
+  it("renders the full welcome email from Engaging with the Story", () => {
+    const rendered = renderOneStoryWelcomeEmail({
+      firstName: "Ada",
+      siteUrl: "https://onestoryjourney.com",
+      guideUrl: "https://onestoryjourney.com/engaging-with-the-story",
+      dayOneUrl: "https://onestoryjourney.com/day/001",
+      manageUrl: "https://onestoryjourney.com/subscribe/manage?token=x",
+      unsubscribeUrl: "https://onestoryjourney.com/unsubscribe?token=x",
+    });
+    expect(rendered.subject).toBe("Welcome to ONE STORY");
+    expect(rendered.html).toContain("Before our story began, His already was.");
+    expect(rendered.html).toContain("Welcome to ONE STORY.");
+    expect(rendered.html).toContain("Before you begin");
+    expect(rendered.html).toContain("Engaging with the Story");
+    expect(rendered.html).toContain("entirely optional");
+    expect(rendered.html).toContain("https://onestoryjourney.com/day/001");
+    expect(rendered.html).toContain("Manage Subscription");
+    expect(rendered.html).toContain("Welcome to the journey.");
+    expect(rendered.html).toContain("os-email-secondary-nav");
+    expect(rendered.html).not.toContain(
+      "This welcome is separate from daily devotion emails",
+    );
+    // Tagline retained in footer, not repeated in body after Before you begin.
+    expect(rendered.html).toContain("One story. One day at a time.");
+    expect(rendered.text).toContain("Before our story began");
+    expect(rendered.estimatedHtmlBytes).toBeGreaterThan(1000);
+    expect(rendered.estimatedHtmlBytes).toBeLessThan(50_000);
   });
 });

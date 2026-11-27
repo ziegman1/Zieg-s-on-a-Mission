@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 const TX_OPTIONS = [
+  { id: "welcome", label: "Welcome (Engaging with the Story)" },
   { id: "subscription_confirm", label: "Subscription confirmation" },
   { id: "subscription_manage", label: "Subscription management" },
   { id: "reader_magic_link", label: "Reader magic-link sign-in" },

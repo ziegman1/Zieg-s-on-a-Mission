@@ -52,11 +52,17 @@ export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         disabled={pending}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "os-sign-in-error" : undefined}
       />
       <button type="submit" className="os-cta" disabled={pending}>
         {pending ? "Sending…" : "Email me a one-time link"}
       </button>
-      {error ? <p className="os-reader-error">{error}</p> : null}
+      {error ? (
+        <p id="os-sign-in-error" className="os-reader-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <p className="os-empty-note" style={{ marginTop: "1.25rem" }}>
         No password. No marketing list. Signing in is only for your forthcoming personal journey
         features.

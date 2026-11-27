@@ -10,7 +10,13 @@ export const OS_EMAIL_COLORS = {
   ancientGold: "#B69A60",
   earth: "#763B35",
   graphite: "#343638",
-  ash: "#8D9398",
+  /**
+   * Secondary text on parchment — darkened for contrast (~4.5:1+ on #F4F0E8).
+   * Prefer parchmentMuted on eternity/dark chrome.
+   */
+  ash: "#5A6168",
+  /** Secondary text on eternity / dark chrome. */
+  parchmentMuted: "rgba(244, 240, 232, 0.78)",
   /** Slightly softened body text on parchment for long reading. */
   bodyInk: "#2A2E32",
   /** Thought emphasis on parchment. */
@@ -20,6 +26,10 @@ export const OS_EMAIL_COLORS = {
   /** Soft parchment inset on eternity chrome. */
   parchmentSoft: "#EBE6DC",
 } as const;
+
+/** Confirmed-subscriber footer explanation (devotion + welcome with manage links). */
+export const OS_EMAIL_CONFIRMED_SUBSCRIBER_REASON =
+  "You are receiving this email because you subscribed to ONE STORY. Your subscription is free, and you may pause or unsubscribe at any time.";
 
 /**
  * Fallback stacks approximating preferred web fonts without requiring them.

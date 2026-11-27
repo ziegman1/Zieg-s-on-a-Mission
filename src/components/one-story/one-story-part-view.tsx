@@ -11,6 +11,7 @@ import { formatPartRomanLabel } from "@/lib/one-story/roman";
 import type { OneStoryDevotionRecord, OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryAudioPlayer } from "./one-story-audio-player";
 import { OneStoryCover } from "./one-story-cover";
+import { OneStoryEsvNotice } from "./one-story-esv-notice";
 import { OneStoryPreviewBanner } from "./one-story-preview-banner";
 import { OneStoryYouTube } from "./one-story-youtube";
 import type { OneStoryViewMode } from "./one-story-devotion-view";
@@ -151,6 +152,8 @@ export function OneStoryPartView({
             </ol>
           )}
         </section>
+
+        <OneStoryEsvNotice compact />
 
         <nav className="os-nav" aria-label="Part navigation">
           <Link href={explore}>← Explore the Story</Link>

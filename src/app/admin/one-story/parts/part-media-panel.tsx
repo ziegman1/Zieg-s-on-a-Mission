@@ -248,7 +248,7 @@ export function PartMediaPanel({ part, media }: Props) {
           )}
           <input
             type="file"
-            accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg"
+            accept="audio/mpeg,audio/mp3,audio/mp4,audio/m4a,audio/x-m4a,audio/aac,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void upload("audio", f);

@@ -1280,11 +1280,35 @@ model OneStorySubscription {
   confirmChallenges OneStorySubscriptionConfirmChallenge[]
   manageTokens      OneStorySubscriptionManageToken[]
   deliveries        OneStoryDevotionalDelivery[]
+  welcomeDelivery   OneStoryWelcomeDelivery?
 
   @@index([status, nextEligibleAt])
   @@index([status, nextDayNumber])
   @@index([createdAt])
   @@map("one_story_subscriptions")
+}
+
+/// Welcome email ledger — independent of devotion cursor and Eastern one-per-day limits.
+/// Prepared migration; do not apply without owner authorization.
+model OneStoryWelcomeDelivery {
+  id                String   @id @default(cuid())
+  subscriptionId    String   @unique @map("subscription_id")
+  /// Stable: os-welcome:{subscriptionId}
+  idempotencyKey    String   @unique @map("idempotency_key")
+  state             String   @default("QUEUED")
+  attemptCount      Int      @default(0) @map("attempt_count")
+  providerMessageId String?  @map("provider_message_id")
+  acceptedAt        DateTime? @map("accepted_at") @db.Timestamptz(6)
+  failureCategory   String?  @map("failure_category")
+  failureDetail     String?  @map("failure_detail")
+  nextRetryAt       DateTime? @map("next_retry_at") @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscription OneStorySubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([state, nextRetryAt])
+  @@map("one_story_welcome_deliveries")
 }
 
 /// Logical per-subscriber per-day email delivery attempt ledger (Phase 5B).

@@ -4,6 +4,7 @@ import type { OneStoryScripturePassage } from "@/lib/one-story/types";
 import {
   formatPartHeading,
   OS_EMAIL_COLORS as C,
+  OS_EMAIL_CONFIRMED_SUBSCRIBER_REASON,
   OS_EMAIL_FONTS as F,
   OS_EMAIL_KICKER,
   OS_EMAIL_LAYOUT,
@@ -80,7 +81,7 @@ function lyricsHtml(text: string): string {
     lineHeight: "1.65",
     fontFamily: F.title,
     align: "center",
-  });
+  }).replace(/<p style="/g, `<p class="os-email-lyrics" style="font-style:italic;`);
 }
 
 function thoughtHtml(text: string): string {
@@ -90,9 +91,9 @@ function thoughtHtml(text: string): string {
     lineHeight: "1.45",
     fontFamily: F.title,
     align: "center",
-  }).replace(/font-size:22px/g, "font-size:22px").replace(
+  }).replace(
     /<p style="/g,
-    `<p class="os-email-thought" style="`,
+    `<p class="os-email-thought" style="font-weight:700;`,
   );
 }
 
@@ -126,7 +127,7 @@ function scriptureHtml(passages: OneStoryScripturePassage[]): string {
       const body = escapeHtml(normalizeNewlines(s.text).trim()).replace(/\n/g, "<br/>");
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 1.25em;">
         <tr><td style="font-family:${F.sans};font-size:12px;letter-spacing:0.08em;color:${C.earth};text-transform:uppercase;">${escapeHtml(s.reference)}${translation}</td></tr>
-        <tr><td style="padding-top:8px;font-family:${F.body};font-size:17px;line-height:1.7;color:${C.bodyInk};">${body}</td></tr>
+        <tr><td class="os-email-scripture" style="padding-top:8px;font-family:${F.body};font-size:17px;line-height:1.7;color:${C.bodyInk};">${body}</td></tr>
       </table>`;
     })
     .join("");
@@ -210,14 +211,11 @@ export function renderDevotionEmail(content: DevotionEmailContent): RenderedDevo
   const subject = buildDevotionEmailSubject(content.dayNumber, content.title);
   const previewText = buildPreviewText(content.thought);
   const { siteUrl, privacyUrl } = resolveSiteUrls(content);
-  const greeting = content.firstName?.trim()
-    ? `${content.firstName.trim()},`
-    : null;
 
   const headerMeta = `
     <tr>
       <td align="center" class="os-email-pad" style="background-color:${C.eternity};padding:6px 36px 26px;">
-        <p style="margin:0;font-family:${F.sans};font-size:11px;letter-spacing:0.18em;color:${C.ash};">${escapeHtml(OS_EMAIL_KICKER)}</p>
+        <p style="margin:0;font-family:${F.sans};font-size:11px;letter-spacing:0.18em;color:${C.parchmentMuted};">${escapeHtml(OS_EMAIL_KICKER)}</p>
         ${
           partHeading
             ? `<p style="margin:14px 0 0;font-family:${F.display};font-size:12px;letter-spacing:0.22em;color:${C.ancientGold};">${escapeHtml(partHeading)}</p>`
@@ -233,15 +231,11 @@ export function renderDevotionEmail(content: DevotionEmailContent): RenderedDevo
       </td>
     </tr>`;
 
-  const greetingRow = greeting
-    ? `<tr><td class="os-email-pad" style="padding:28px 36px 0;font-family:${F.body};font-size:16px;color:${C.graphite};">${escapeHtml(greeting)}</td></tr>`
-    : `<tr><td style="padding-top:18px;font-size:1px;line-height:1px;">&nbsp;</td></tr>`;
-
   const bodyHtml = `
     ${headerMeta}
     <tr><td style="background-color:${C.parchment};padding:0;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        ${greetingRow}
+        <tr><td style="padding-top:18px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
 
         ${sectionLabelRow(ONE_STORY_SECTION_LABELS.lyrics)}
         <tr><td class="os-email-pad" style="padding:4px 36px 8px;">${lyricsHtml(content.lyrics)}</td></tr>
@@ -306,7 +300,6 @@ export function renderDevotionEmail(content: DevotionEmailContent): RenderedDevo
     dayLabel,
     content.title,
     "",
-    ...(greeting ? [greeting, ""] : []),
     ONE_STORY_SECTION_LABELS.lyrics,
     paragraphsPlain(content.lyrics),
     "",
@@ -332,7 +325,7 @@ export function renderDevotionEmail(content: DevotionEmailContent): RenderedDevo
     `Read on the website: ${content.devotionUrl}`,
     ...mmPlain,
     "",
-    "You are receiving this because you confirmed a free daily ONE STORY devotion subscription.",
+    OS_EMAIL_CONFIRMED_SUBSCRIBER_REASON,
     `Manage Subscription: ${content.manageUrl}`,
     `Unsubscribe: ${content.unsubscribeUrl}`,
     `Website: ${siteUrl}`,

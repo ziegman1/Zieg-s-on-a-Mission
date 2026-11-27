@@ -384,6 +384,8 @@ function MyResponseEditor({
         autoComplete="off"
         autoCorrect="on"
         enterKeyHint="enter"
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? "os-my-response-error" : undefined}
       />
       <div className="os-journal-meta os-font-ui" aria-live="polite">
         <span>{statusLabel}</span>
@@ -391,7 +393,11 @@ function MyResponseEditor({
           {wordCount} {wordCount === 1 ? "word" : "words"}
         </span>
       </div>
-      {errorMessage ? <p className="os-reader-error">{errorMessage}</p> : null}
+      {errorMessage ? (
+        <p id="os-my-response-error" className="os-reader-error" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
       {status === "conflict" ? (
         <div className="os-journal-conflict os-font-ui" role="alert">
           <p>

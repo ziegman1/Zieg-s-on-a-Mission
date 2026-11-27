@@ -51,9 +51,12 @@ Use the contents of `supabase/storage/one-story-assets-policies.sql`:
 - Drops any accidental public-read policy
 - Relies on service role (no anon policies)
 
-## Production
+## Production (shared Supabase)
 
-Do **not** apply `one-story-assets-policies.sql` or the prepared Prisma/SQL migration to production during Phase 3E. Production storage and schema changes require a separately authorized change window.
+Applied (2026-11-27, owner authorized): private **`one-story-assets`** exists (`public=false`, 80 MB). `newsletter-assets` / `community-media` unchanged.
+
+Authorization brief + verification: `docs/one-story-storage-authorization.md`.  
+SQL: `supabase/storage/one-story-assets-policies.sql` (idempotent; safe to re-run).
 
 ## Preview URLs (authenticated staff)
 

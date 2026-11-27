@@ -76,26 +76,24 @@ export function renderTransactionalEmail(
     case "subscription_confirm": {
       subject = "Confirm your ONE STORY daily journey";
       previewText = "Confirm your email to begin with Day 001.";
-      title = "Confirm your daily journey";
-      body = `${escapeHtml(g)} confirm your email to begin receiving ONE STORY, one day at a time, beginning with Day 001.${
-        input.expiresLabel
-          ? ` This link expires in ${escapeHtml(input.expiresLabel)} and can be used once.`
-          : ""
-      }`;
-      cta = input.actionUrl ? ctaButton(input.actionUrl, "Confirm subscription") : null;
+      title = "Begin your journey.";
+      const nameLead = input.firstName?.trim()
+        ? `${escapeHtml(input.firstName.trim())}, you're`
+        : "You're";
+      body = `${nameLead} one step away from beginning your journey through Scripture. Confirm your email below to receive your first ONE STORY devotion, beginning with Day 001.<br/><br/>This confirmation link expires in ${escapeHtml(input.expiresLabel?.trim() || "24 hours")} and can only be used once.`;
+      cta = input.actionUrl ? ctaButton(input.actionUrl, "Confirm My Subscription") : null;
       reason =
-        "You received this because someone requested a free daily ONE STORY devotion subscription with this address. Free. No account required. This confirmation does not create a reader account or join other ministry lists.";
+        "You received this because someone requested a free daily ONE STORY devotion subscription with this address. Confirming does not create a reader account. If you did not request this, you can ignore this message.";
       textLines = [
         "ONE STORY",
         "",
         title,
         "",
-        `${g} confirm your email to begin receiving ONE STORY, one day at a time, beginning with Day 001.`,
-        input.expiresLabel ? `This link expires in ${input.expiresLabel} and can be used once.` : "",
-        input.actionUrl ? `\nConfirm: ${input.actionUrl}` : "",
+        `${input.firstName?.trim() ? `${input.firstName.trim()}, you're` : "You're"} one step away from beginning your journey through Scripture. Confirm your email below to receive your first ONE STORY devotion, beginning with Day 001.`,
         "",
-        "Free. No account required. Unsubscribe at any time after confirming.",
-        "This does not create a reader account or join other ministry lists.",
+        `This confirmation link expires in ${input.expiresLabel?.trim() || "24 hours"} and can only be used once.`,
+        input.actionUrl ? `\nConfirm My Subscription: ${input.actionUrl}` : "",
+        "",
         "If you did not request this, ignore this email.",
       ];
       break;

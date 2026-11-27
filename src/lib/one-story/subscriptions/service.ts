@@ -21,8 +21,11 @@ import {
 import {
   computeDeliveryReadiness,
   initializeDeliveryCursor,
+  nextEasternFiveAm,
 } from "@/lib/one-story/subscriptions/delivery";
 import { sendOneStorySubscriptionConfirmEmail } from "@/lib/one-story/subscriptions/email";
+import { runPostConfirmSideEffects } from "@/lib/one-story/subscriptions/post-confirm";
+import { cancelOpenDeliveriesForSubscription } from "@/lib/one-story/delivery/cancel-open";
 import {
   mockConsumeConfirm,
   mockConsumeManageToken,
@@ -396,7 +399,12 @@ export async function confirmOneStorySubscription(input: {
     if (!updated) {
       return { ok: false, error: "Subscription not found.", status: 404 };
     }
-    return { ok: true, subscription: toPublicView(updated, maxDay) };
+    await runPostConfirmSideEffects({
+      subscriptionId: updated.id,
+      forceMock: true,
+    }).catch(() => undefined);
+    const refreshed = mockGetSubscription(updated.id) ?? updated;
+    return { ok: true, subscription: toPublicView(refreshed, maxDay) };
   }
 
   try {
@@ -436,12 +444,19 @@ export async function confirmOneStorySubscription(input: {
         status: 400,
       };
     }
+    await runPostConfirmSideEffects({
+      subscriptionId: result.id,
+    }).catch(() => undefined);
+    const latest = await prisma.oneStorySubscription.findUnique({
+      where: { id: result.id },
+    });
+    const row = latest ?? result;
     return {
       ok: true,
       subscription: toPublicView(
         {
-          ...result,
-          status: result.status as SubscriptionStatus,
+          ...row,
+          status: row.status as SubscriptionStatus,
         },
         maxDay,
       ),
@@ -548,17 +563,26 @@ export async function pauseSubscription(input: {
   subscriptionId: string;
   forceMock?: boolean;
 }): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
-  return setStatus(input.subscriptionId, "PAUSED", input.forceMock, {
+  const result = await setStatus(input.subscriptionId, "PAUSED", input.forceMock, {
     pausedAt: new Date(),
   });
+  if (result.ok) {
+    await cancelOpenDeliveriesForSubscription({
+      subscriptionId: input.subscriptionId,
+      forceMock: input.forceMock,
+    }).catch(() => undefined);
+  }
+  return result;
 }
 
 export async function resumeSubscription(input: {
   subscriptionId: string;
   forceMock?: boolean;
 }): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  // Resume becomes eligible at the next Eastern 5:00 AM — never same-day catch-up.
   return setStatus(input.subscriptionId, "ACTIVE", input.forceMock, {
     pausedAt: null,
+    nextEligibleAt: nextEasternFiveAm(new Date()),
   });
 }
 
@@ -566,10 +590,17 @@ export async function unsubscribeSubscription(input: {
   subscriptionId: string;
   forceMock?: boolean;
 }): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
-  return setStatus(input.subscriptionId, "UNSUBSCRIBED", input.forceMock, {
+  const result = await setStatus(input.subscriptionId, "UNSUBSCRIBED", input.forceMock, {
     unsubscribedAt: new Date(),
     pausedAt: null,
   });
+  if (result.ok) {
+    await cancelOpenDeliveriesForSubscription({
+      subscriptionId: input.subscriptionId,
+      forceMock: input.forceMock,
+    }).catch(() => undefined);
+  }
+  return result;
 }
 
 export async function updateSubscriptionFirstName(input: {
@@ -597,7 +628,7 @@ async function setStatus(
   subscriptionId: string,
   status: SubscriptionStatus,
   forceMock: boolean | undefined,
-  extra: Record<string, Date | null>,
+  extra: Record<string, Date | null | undefined>,
 ): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
   if (!isOneStorySubscriptionsEnabled() && !forceMock) {
     return { ok: false, error: "Subscriptions are not available.", status: 503 };

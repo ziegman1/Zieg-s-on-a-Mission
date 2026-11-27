@@ -1,11 +1,16 @@
 -- ONE STORY private multimedia bucket
--- Apply ONLY on the development Supabase project after review.
--- Do NOT run against production until a separately authorized production storage change is approved.
+-- STATUS: APPLIED 2026-11-27 on shared production Supabase (ejzjzezrqhghoprdrtxt)
+-- after owner authorization. Safe to re-run (idempotent ON CONFLICT / DROP IF EXISTS).
 --
--- Bucket is private: no public SELECT policy. App downloads use the service role
--- via authorized /api/one-story/* routes after publication / admin checks.
+-- Scope: creates/updates ONLY bucket id `one-story-assets`.
+-- Does NOT modify newsletter-assets or community-media.
 --
--- Supported object classes under prefix one-story/:
+-- Bucket is private (public = false): no public SELECT policy.
+-- App downloads use SUPABASE_SERVICE_ROLE_KEY via authorized
+-- /api/one-story/media/* and /api/one-story/pdf/[id] routes.
+-- Draft/archived parts return 404 to anonymous callers (app authorization).
+--
+-- Object classes under prefix one-story/:
 --   parts/{partId}/cover-*.{jpg,png,webp}
 --   parts/{partId}/audio.{mp3,m4a,wav,ogg}
 --   parts/{partId}/book.pdf
@@ -26,6 +31,7 @@ VALUES (
     'image/webp',
     'audio/mpeg',
     'audio/mp4',
+    'audio/m4a',
     'audio/x-m4a',
     'audio/aac',
     'audio/wav',
@@ -42,4 +48,4 @@ ON CONFLICT (id) DO UPDATE SET
 DROP POLICY IF EXISTS "one_story_assets_public_read" ON storage.objects;
 
 -- Writes/reads use SUPABASE_SERVICE_ROLE_KEY on the server (bypasses RLS).
--- No anon/authenticated policies — storage paths alone must not grant access.
+-- No anon/authenticated policies — storage object URLs must not grant access.
