@@ -1,4 +1,3 @@
-import { ONE_STORY_ESV_COPYRIGHT_SHORT } from "@/lib/one-story/esv-attribution";
 import {
   OS_EMAIL_COLORS as C,
   OS_EMAIL_CONFIRMED_SUBSCRIBER_REASON,
@@ -7,6 +6,10 @@ import {
   OS_EMAIL_TAGLINE,
 } from "@/lib/one-story/email/brand";
 import { escapeHtml } from "@/lib/one-story/email/escape";
+import {
+  ONE_STORY_BSB_ATTRIBUTION_SHORT,
+  ONE_STORY_BSB_HOME_URL,
+} from "@/lib/one-story/scripture-attribution";
 
 export type EmailShellOptions = {
   /** Hidden preheader for inbox preview (devotion thought, or short transactional blurb). */
@@ -72,7 +75,8 @@ function devotionFooter(f: DevotionEmailFooter): string {
           ${escapeHtml(OS_EMAIL_CONFIRMED_SUBSCRIBER_REASON)}
         </p>
         <p style="margin:14px 0 0;font-family:${F.sans};font-size:10px;line-height:1.5;color:${C.parchmentMuted};max-width:480px;">
-          ${escapeHtml(ONE_STORY_ESV_COPYRIGHT_SHORT)}
+          ${escapeHtml(ONE_STORY_BSB_ATTRIBUTION_SHORT)}
+          <a href="${escapeHtml(ONE_STORY_BSB_HOME_URL)}" style="color:${C.ancientGold};text-decoration:underline;" rel="noreferrer">berean.bible</a>
         </p>
         <p class="os-email-footer-nav" style="margin:18px 0 0;font-family:${F.sans};font-size:12px;line-height:1.9;">
           <a href="${escapeHtml(f.manageUrl)}" style="color:${C.ancientGold};text-decoration:underline;" rel="noreferrer">Manage Subscription</a>

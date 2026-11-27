@@ -16,7 +16,7 @@
 | Public part page | 200 with artwork/audio; no day index until days publish |
 | Public `/day/1` | Not found while draft |
 | Private bucket | `one-story-assets` private; media via app routes; Range **206** works |
-| ESV attribution | **126/126** `translation: "ESV"`; Day 001 John 17:24 + Day 013 1 John 1:7 marked `(excerpt)` |
+| Scripture attribution | **BSB** (public domain) — **126/126** converted 2026-11-27; see `docs/one-story-scripture-standard.md` |
 | Consent daily-v1 | Preserved |
 | Email designs | Approved in this release (confirm / welcome / devotion) |
 | Privacy | Reader-facing copy finalized; **no invented contact** |
@@ -25,9 +25,9 @@
 | `vercel.json` ONE STORY cron | **Not registered** (Mission Hub cron only) |
 | ZOAM isolation | Unchanged ministry buckets/policies; ONE STORY host routes separate |
 
-### Crossway / ESV
-Part I volume fits Crossway **standard use** thresholds (≤500 verses, &lt;½ book, &lt;25% of work) **with** required notice + `(ESV)`. Notices shipped on web + devotion emails.  
-**Outstanding:** Designate publisher privacy contact + physical mailing address (not invented). If counsel treats packaging as commercial commentary/reference, file Crossway’s permission form before broad commercial distribution.
+### Scripture / BSB
+Part I uses the **Berean Standard Bible** (public domain as of 2026-04-30 per berean.bible/terms.htm). No Crossway volume ceiling applies to BSB. Attribution + berean.bible link shipped on web + devotion emails.  
+**Outstanding:** Designate publisher privacy contact + physical mailing address (not invented).
 
 ### Multimedia fixes in this release
 - Preview banner no longer shows contradictory “Unpublished preview · PUBLISHED”

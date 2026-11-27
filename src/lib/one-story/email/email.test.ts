@@ -27,7 +27,7 @@ function sample(overrides: Partial<DevotionEmailContent> = {}): DevotionEmailCon
       {
         reference: "Psalm 90:2",
         text: "“Before the mountains were brought forth…”",
-        translation: "ESV",
+        translation: "BSB",
         order: 1,
       },
       {
@@ -96,7 +96,7 @@ describe("ONE STORY editorial devotion email", () => {
     expect(rendered.html).toContain("A space to reflect, wrestle, remember, and respond.");
     expect(rendered.html).toContain("THE PRAYER");
     expect(rendered.html).toContain("Psalm 90:2");
-    expect(rendered.html).toContain("(ESV)");
+    expect(rendered.html).toContain("(BSB)");
     expect(rendered.html).toContain("“Before the mountains");
     expect(rendered.html).toContain("No measure.<br/>No morning.");
     expect(rendered.html).toContain('class="os-email-lyrics"');
@@ -113,7 +113,8 @@ describe("ONE STORY editorial devotion email", () => {
     expect(rendered.html).toContain("Manage Subscription");
     expect(rendered.html).toContain("Unsubscribe");
     expect(rendered.html).toContain("You are receiving this email because you subscribed to ONE STORY");
-    expect(rendered.html).toContain("ESV® Bible");
+    expect(rendered.html).toContain("Berean Standard Bible");
+    expect(rendered.html).toContain("berean.bible");
     expect(rendered.html).toContain("/privacy");
     expect(rendered.html).not.toContain("private journal entry");
     expect(rendered.html).not.toContain("<script");
@@ -151,7 +152,7 @@ describe("ONE STORY editorial devotion email", () => {
     expect(rendered.text).toContain("No measure.\nNo morning.");
     expect(rendered.text).toContain("THE THOUGHT");
     expect(rendered.text).toContain("THE SCRIPTURE");
-    expect(rendered.text).toContain("Psalm 90:2 (ESV)");
+    expect(rendered.text).toContain("Psalm 90:2 (BSB)");
     expect(rendered.text).toContain("MY RESPONSE");
     expect(rendered.text).toContain("Write My Response:");
     expect(rendered.text).toContain("https://onestoryjourney.com/day/001#my-response");

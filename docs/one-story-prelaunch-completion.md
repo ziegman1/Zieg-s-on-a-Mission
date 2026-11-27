@@ -64,8 +64,8 @@ CJK PDF fonts · day/book PDFs & music video · admin suppress UI · skip-link p
 
 1. Approve refined welcome / confirm / devotion email previews  
 2. Approve privacy draft (contact email + mailing address still deferred)  
-3. Confirm Scripture translation (audit supports ESV) + authorize `(ESV)` + copyright notice  
-4. Fix Day 001 John 17:24 and Day 013 1 John 1:7 excerpt labeling  
+3. ~~Confirm Scripture translation~~ **BSB adopted 2026-11-27** (126/126 converted; public domain)  
+4. ~~Fix Day 001 / Day 013 excerpt labeling~~ Done under BSB conversion  
 5. ~~Authorize `one-story-assets` SQL~~ **Done 2026-11-27** — private bucket live; retry cover + M4A upload  
 6. Finish uploading media + optional `ONE_STORY_DEFAULT_OG_IMAGE_URL`  
 7. Disposable mailbox for email-change / deletion tests  

@@ -12,7 +12,7 @@ import type { OneStoryRenderedSection, OneStoryStructuredContent } from "@/lib/o
 import type { OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryBookmarkControl } from "./one-story-bookmark-control";
 import { OneStoryEngageDisclosure } from "./one-story-engage-disclosure";
-import { OneStoryEsvNotice } from "./one-story-esv-notice";
+import { OneStoryScriptureNotice } from "./one-story-scripture-notice";
 import { OneStoryMarkComplete } from "./one-story-mark-complete";
 import { OneStoryMarkCompletePrototype } from "./one-story-mark-complete-prototype";
 import { OneStoryMyResponse, type MyResponseMode } from "./one-story-my-response";
@@ -224,7 +224,7 @@ export function OneStoryDevotionView({
           )}
         </nav>
 
-        <OneStoryEsvNotice compact />
+        <OneStoryScriptureNotice compact />
 
         <nav className="os-nav" aria-label="Devotion navigation">
           {partIndexHref ? (

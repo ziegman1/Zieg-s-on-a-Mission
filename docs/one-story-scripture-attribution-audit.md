@@ -9,7 +9,7 @@
 | Metric | Result |
 |---|---|
 | Passages | **126** (3 per day × 42) |
-| `translation` field set | **126 / 126 ESV** (applied 2026-11-27 for final release) |
+| `translation` field set | **126 / 126 BSB** (converted 2026-11-27; see `docs/one-story-scripture-standard.md`) |
 | Automated raw (bolls.life) | 69 exact · 52 excerpt · 5 “discrepancy” |
 | After manual review of flags | **73** exact ESV · **53** likely ESV excerpt · **0** wording discrepancy · **0** uncertain |
 | Unique verses (expanded) | **99** unique · **130** occurrences |
