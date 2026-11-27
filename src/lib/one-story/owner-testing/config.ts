@@ -51,6 +51,27 @@ export function isOwnerTestingAuthAllowlistOnly(): boolean {
 }
 
 /**
+ * Redemption-time allowlist gate for magic-link confirmation.
+ * When owner-testing allowlist-only mode is active:
+ * - empty/invalid allowlist ⇒ fail closed
+ * - email not currently listed ⇒ reject (even if a challenge was issued earlier)
+ * Returns a stable internal reason; callers must surface a generic auth error.
+ */
+export function getOwnerTestingAuthRedemptionBlockReason(
+  emailNormalized: string,
+): "allowlist_empty" | "not_allowlisted" | null {
+  if (!isOneStoryOwnerTestingEnabled() || !isOwnerTestingAuthAllowlistOnly()) {
+    return null;
+  }
+  const allowlist = getOneStoryOwnerTestingAllowlist();
+  if (allowlist.length === 0) return "allowlist_empty";
+  if (!allowlist.includes(normalizeReaderEmail(emailNormalized))) {
+    return "not_allowlisted";
+  }
+  return null;
+}
+
+/**
  * Optional fixture day for journal testing against a draft devotion without publishing.
  * Defaults to day 1 when unset. Must exist in the catalog.
  */

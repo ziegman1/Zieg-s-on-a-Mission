@@ -1,26 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    $queryRaw: vi.fn(),
+    oneStoryReaderAuthRateBucket: {
+      deleteMany: vi.fn(),
+    },
+  },
+}));
+
+import { prisma } from "@/lib/db";
 import { checkReaderAuthRateLimit, resetReaderAuthRateLimitsForTests } from "./rate-limit";
+
+const queryRaw = vi.mocked(prisma.$queryRaw);
 
 describe("ONE STORY reader auth durable rate limit (memory test mode)", () => {
   afterEach(() => {
     resetReaderAuthRateLimitsForTests();
     vi.unstubAllEnvs();
+    queryRaw.mockReset();
   });
 
   it("rejects in-memory rate limiting when VERCEL_ENV=production (fail closed)", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("ONE_STORY_READER_AUTH_RATE_LIMIT_MODE", "memory");
+    // Production must use durable path; simulate DB unavailable → fail closed.
+    queryRaw.mockRejectedValueOnce(new Error("db unavailable"));
     const result = await checkReaderAuthRateLimit({
       key: "prod-memory-forbidden",
       limit: 10,
       windowMs: 60_000,
       nowMs: Date.now(),
     });
-    // Without a DB rate-limit table in unit tests, production path fails closed.
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toBe("unavailable");
     }
+    expect(queryRaw).toHaveBeenCalled();
   });
 
   it("allows traffic under the limit", async () => {

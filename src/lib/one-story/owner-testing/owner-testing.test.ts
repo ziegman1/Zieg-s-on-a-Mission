@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { authorizeOneStoryOwnerTesting } from "./authorize";
 import {
   getOneStoryOwnerTestingConfigError,
+  getOwnerTestingAuthRedemptionBlockReason,
   isEmailOnOwnerTestingAllowlist,
   isOneStoryOwnerTestingEnabled,
   isOwnerTestingAuthAllowlistOnly,
@@ -68,6 +69,40 @@ describe("ONE STORY owner testing", () => {
     const denied = authorizeOneStoryOwnerTesting(undefined);
     expect(denied.ok).toBe(false);
     if (!denied.ok) expect(denied.status).toBe(401);
+  });
+
+  it("blocks redemption when allowlist changes between issue and redeem", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    expect(getOwnerTestingAuthRedemptionBlockReason("owner@example.com")).toBe(null);
+
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "other@example.com";
+    expect(getOwnerTestingAuthRedemptionBlockReason("owner@example.com")).toBe(
+      "not_allowlisted",
+    );
+  });
+
+  it("fails closed on redemption when allowlist is empty", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "";
+    expect(getOwnerTestingAuthRedemptionBlockReason("anyone@example.com")).toBe(
+      "allowlist_empty",
+    );
+  });
+
+  it("does not let an authenticated non-allowlisted session use owner-testing routes", () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    const denied = authorizeOneStoryOwnerTesting({
+      readerId: "r-stranger",
+      email: "stranger@example.com",
+      exp: Date.now() / 1000 + 60,
+      sessionId: "s-stranger",
+    });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.status).toBe(403);
   });
 
   it("rejects production mock persistence while owner testing is enabled", () => {

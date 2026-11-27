@@ -20,6 +20,7 @@ import {
   ONE_STORY_READER_VERIFY_WINDOW_MS,
 } from "@/lib/one-story/reader-auth/config";
 import {
+  getOwnerTestingAuthRedemptionBlockReason,
   isEmailOnOwnerTestingAllowlist,
   isOneStoryOwnerTestingEnabled,
   isOwnerTestingAuthAllowlistOnly,
@@ -163,6 +164,7 @@ export async function confirmOneStoryReaderMagicLink(input: {
     return { ok: false, error: "Too many attempts. Please try again later.", status: 429 };
   }
 
+  // Consume first so tokens remain single-use even when later rejected by allowlist.
   const consumed = await consumeReaderAuthChallenge(token);
   if (!consumed.ok) {
     return {
@@ -170,6 +172,20 @@ export async function confirmOneStoryReaderMagicLink(input: {
       error: "This sign-in link is invalid or has expired.",
       status: 400,
       reason: consumed.reason,
+    };
+  }
+
+  // Re-check allowlist at redemption when owner-testing restricted mode is active.
+  // Covers allowlist removal between issuance and confirm; empty allowlist fails closed.
+  const redemptionBlock = getOwnerTestingAuthRedemptionBlockReason(
+    consumed.emailNormalized,
+  );
+  if (redemptionBlock) {
+    return {
+      ok: false,
+      error: "This sign-in link is invalid or has expired.",
+      status: 400,
+      reason: redemptionBlock,
     };
   }
 

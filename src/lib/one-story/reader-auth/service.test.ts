@@ -65,6 +65,9 @@ describe("ONE STORY reader auth service", () => {
     delete process.env.ONE_STORY_READER_AUTH_RATE_LIMIT_MODE;
     delete process.env.ONE_STORY_PUBLIC_ORIGIN;
     delete process.env.ONE_STORY_READER_AUTH_SECRET;
+    delete process.env.ONE_STORY_OWNER_TESTING_ENABLED;
+    delete process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST;
+    delete process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY;
   });
 
   it("allows the same email as a ZOAM account (isolated identities)", async () => {
@@ -151,5 +154,87 @@ describe("ONE STORY reader auth service", () => {
     const result = await confirmOneStoryReaderMagicLink({ token: "x" });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.status).toBe(503);
+  });
+
+  it("rejects redemption when allowlist was removed after challenge issuance", async () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+
+    // Challenge was issued while allowlisted; allowlist later no longer includes the email.
+    consumeChallenge.mockResolvedValue({
+      ok: true,
+      emailNormalized: "owner@example.com",
+    });
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "other@example.com";
+
+    const result = await confirmOneStoryReaderMagicLink({ token: "raw-token-value" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(400);
+      expect(result.error).toMatch(/invalid or has expired/i);
+      expect(result.reason).toBe("not_allowlisted");
+    }
+    expect(upsertReader).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
+    // Token was still consumed (single-use preserved).
+    expect(consumeChallenge).toHaveBeenCalledWith("raw-token-value");
+  });
+
+  it("fails closed on redemption when allowlist-only mode has an empty allowlist", async () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "";
+    consumeChallenge.mockResolvedValue({
+      ok: true,
+      emailNormalized: "anyone@example.com",
+    });
+
+    const result = await confirmOneStoryReaderMagicLink({ token: "raw-token-value" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(400);
+      expect(result.reason).toBe("allowlist_empty");
+    }
+    expect(upsertReader).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("allows redemption when the email remains on the owner-testing allowlist", async () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+    consumeChallenge.mockResolvedValue({
+      ok: true,
+      emailNormalized: "owner@example.com",
+    });
+    upsertReader.mockResolvedValue({
+      id: "reader_owner",
+      email: "owner@example.com",
+      emailNormalized: "owner@example.com",
+      name: null,
+      emailVerifiedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const result = await confirmOneStoryReaderMagicLink({ token: "raw-token-value" });
+    expect(result).toEqual({ ok: true });
+    expect(upsertReader).toHaveBeenCalledWith("owner@example.com");
+    expect(setSession).toHaveBeenCalled();
+  });
+
+  it("does not send magic links to non-allowlisted emails in restricted mode", async () => {
+    process.env.ONE_STORY_OWNER_TESTING_ENABLED = "1";
+    process.env.ONE_STORY_OWNER_TESTING_AUTH_ALLOWLIST_ONLY = "1";
+    process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "owner@example.com";
+
+    const result = await requestOneStoryReaderMagicLink({
+      email: "stranger@example.com",
+      requestIp: "203.0.113.9",
+    });
+    expect(result.ok).toBe(true);
+    expect(createChallenge).not.toHaveBeenCalled();
+    expect(sendMagic).not.toHaveBeenCalled();
   });
 });
