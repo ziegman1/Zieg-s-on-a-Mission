@@ -17,6 +17,8 @@ export async function createReaderAuthChallenge(input: {
   blockedReason?: string | null;
   requestIp?: string | null;
   nowMs?: number;
+  /** When true, apply age eligibility on verify if the reader has none recorded. */
+  ageConfirmedPending?: boolean;
 }): Promise<{ rawToken: string; expiresAt: Date }> {
   const emailNormalized = normalizeReaderEmail(input.email);
   const rawToken = generateReaderAuthToken();
@@ -45,6 +47,7 @@ export async function createReaderAuthChallenge(input: {
       expiresAt,
       blockedReason: input.blockedReason ?? null,
       requestIpHash: hashIpForStorage(input.requestIp),
+      ageConfirmedPending: Boolean(input.ageConfirmedPending),
     },
   });
 
@@ -52,7 +55,7 @@ export async function createReaderAuthChallenge(input: {
 }
 
 export type ConsumeChallengeResult =
-  | { ok: true; emailNormalized: string }
+  | { ok: true; emailNormalized: string; ageConfirmedPending: boolean }
   | {
       ok: false;
       reason: "invalid" | "expired" | "consumed" | "blocked";
@@ -96,10 +99,30 @@ export async function consumeReaderAuthChallenge(
     return { ok: false, reason: "invalid" };
   }
 
-  return { ok: true, emailNormalized: existing.emailNormalized };
+  return {
+    ok: true,
+    emailNormalized: existing.emailNormalized,
+    ageConfirmedPending: Boolean(existing.ageConfirmedPending),
+  };
 }
 
-export async function upsertReaderFromVerifiedEmail(emailNormalized: string) {
+export async function upsertReaderFromVerifiedEmail(
+  emailNormalized: string,
+  options?: { applyAgeEligibility?: boolean },
+) {
+  const {
+    ONE_STORY_AGE_ELIGIBILITY_VERSION,
+    ONE_STORY_AGE_ELIGIBILITY_WORDING,
+  } = await import("@/lib/one-story/privacy/consent-copy");
+  const ageData =
+    options?.applyAgeEligibility
+      ? {
+          ageConfirmedAt: new Date(),
+          ageConfirmationVersion: ONE_STORY_AGE_ELIGIBILITY_VERSION,
+          ageConfirmationWording: ONE_STORY_AGE_ELIGIBILITY_WORDING,
+        }
+      : {};
+
   const existing = await prisma.oneStoryReader.findUnique({
     where: { emailNormalized },
   });
@@ -109,6 +132,8 @@ export async function upsertReaderFromVerifiedEmail(emailNormalized: string) {
       data: {
         emailVerifiedAt: new Date(),
         email: emailNormalized,
+        // Never overwrite an existing eligibility record; only set when missing.
+        ...(options?.applyAgeEligibility && !existing.ageConfirmedAt ? ageData : {}),
       },
     });
   }
@@ -117,6 +142,7 @@ export async function upsertReaderFromVerifiedEmail(emailNormalized: string) {
       email: emailNormalized,
       emailNormalized,
       emailVerifiedAt: new Date(),
+      ...ageData,
     },
   });
 }

@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ONE_STORY_AGE_ELIGIBILITY_WORDING } from "@/lib/one-story/privacy/consent-copy";
 
 type Props = {
   checkEmailHref: string;
+  privacyHref?: string;
 };
 
-export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
+export function OneStoryReaderSignInForm({ checkEmailHref, privacyHref }: Props) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +24,7 @@ export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
       const res = await fetch("/api/one-story/auth/request", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ageConfirmed }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -55,6 +58,24 @@ export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "os-sign-in-error" : undefined}
       />
+
+      <label className="os-account-radio" style={{ marginTop: "1.25rem", alignItems: "flex-start" }}>
+        <input
+          type="checkbox"
+          checked={ageConfirmed}
+          onChange={(e) => setAgeConfirmed(e.target.checked)}
+          disabled={pending}
+          style={{ marginTop: "0.35rem" }}
+        />
+        <span>
+          {ONE_STORY_AGE_ELIGIBILITY_WORDING}
+          <span className="os-empty-note" style={{ display: "block", marginTop: "0.35rem" }}>
+            Required for new accounts and for accounts that have not yet confirmed eligibility.
+            Returning readers who already confirmed do not need to check this again.
+          </span>
+        </span>
+      </label>
+
       <button type="submit" className="os-cta" disabled={pending}>
         {pending ? "Sending…" : "Email me a one-time link"}
       </button>
@@ -64,8 +85,14 @@ export function OneStoryReaderSignInForm({ checkEmailHref }: Props) {
         </p>
       ) : null}
       <p className="os-empty-note" style={{ marginTop: "1.25rem" }}>
-        No password. No marketing list. Signing in is only for your forthcoming personal journey
-        features.
+        No password. Reader accounts are for personal journey features and are independent of email
+        subscriptions.
+        {privacyHref ? (
+          <>
+            {" "}
+            <a href={privacyHref}>Privacy Policy</a>
+          </>
+        ) : null}
       </p>
     </form>
   );

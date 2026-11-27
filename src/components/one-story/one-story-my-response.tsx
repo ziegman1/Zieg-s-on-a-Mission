@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JournalEntryView } from "@/lib/one-story/journal/types";
+import { OneStoryAgeGate } from "./one-story-age-gate";
+import { OneStoryJournalConsent } from "./one-story-journal-consent";
 
 export type MyResponseMode = "editor" | "guest" | "preview";
 
@@ -15,6 +17,10 @@ type Props = {
   /** Initial entry from server (editor/preview). */
   initialEntry?: JournalEntryView | null;
   apiBasePath?: string;
+  /** When true, show one-time journal consent before the editor. */
+  needsJournalConsent?: boolean;
+  /** Existing signed-in readers without recorded 18+ confirmation. */
+  needsAgeEligibility?: boolean;
 };
 
 type SaveStatus =
@@ -83,7 +89,22 @@ export function OneStoryMyResponse({
   privacyHref = "/one-story/privacy",
   initialEntry = null,
   apiBasePath,
+  needsJournalConsent = false,
+  needsAgeEligibility = false,
 }: Props) {
+  const [consentNeeded, setConsentNeeded] = useState(needsJournalConsent);
+  const [ageNeeded, setAgeNeeded] = useState(needsAgeEligibility);
+
+  useEffect(() => {
+    function onRequired() {
+      setConsentNeeded(true);
+    }
+    window.addEventListener("one-story:journal-consent-required", onRequired);
+    return () => {
+      window.removeEventListener("one-story:journal-consent-required", onRequired);
+    };
+  }, []);
+
   if (mode === "guest") {
     return (
       <section className="os-section os-my-response" aria-labelledby="os-my-response-heading">
@@ -108,6 +129,26 @@ export function OneStoryMyResponse({
           </Link>
         </p>
       </section>
+    );
+  }
+
+  if (ageNeeded && mode === "editor") {
+    return (
+      <OneStoryAgeGate
+        variant="inline"
+        onConfirmed={() => {
+          setAgeNeeded(false);
+        }}
+      />
+    );
+  }
+
+  if (consentNeeded && mode === "editor") {
+    return (
+      <OneStoryJournalConsent
+        privacyHref={privacyHref}
+        onConsented={() => setConsentNeeded(false)}
+      />
     );
   }
 
@@ -199,6 +240,14 @@ function MyResponseEditor({
           data.error ||
             "This response was updated elsewhere. Your current writing is still on this screen.",
         );
+        return;
+      }
+
+      if (res.status === 403 && data.code === "journal_consent_required") {
+        setStatus("error");
+        setErrorMessage(data.error || "Journal consent is required before saving.");
+        // Surface handled by parent via refresh; keep draft text local.
+        window.dispatchEvent(new CustomEvent("one-story:journal-consent-required"));
         return;
       }
 

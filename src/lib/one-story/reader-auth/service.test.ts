@@ -17,6 +17,11 @@ vi.mock("@/lib/one-story/reader-auth/session", async () => {
     signOutOneStoryReaderSession: vi.fn(),
   };
 });
+vi.mock("@/lib/one-story/privacy/age-eligibility", () => ({
+  readerNeedsAgeEligibilityByEmail: vi.fn().mockResolvedValue(false),
+  AGE_ELIGIBILITY_REQUIRED_MESSAGE:
+    "Please confirm that you are 18 years of age or older to continue.",
+}));
 
 import {
   createReaderAuthChallenge,
@@ -31,12 +36,14 @@ import {
   requestOneStoryReaderMagicLink,
 } from "@/lib/one-story/reader-auth/service";
 import { assertReaderIdentityIsolatedFromZoamUser } from "@/lib/one-story/reader-auth/collision";
+import { readerNeedsAgeEligibilityByEmail } from "@/lib/one-story/privacy/age-eligibility";
 
 const createChallenge = vi.mocked(createReaderAuthChallenge);
 const consumeChallenge = vi.mocked(consumeReaderAuthChallenge);
 const upsertReader = vi.mocked(upsertReaderFromVerifiedEmail);
 const sendMagic = vi.mocked(sendOneStoryReaderMagicLinkEmail);
 const setSession = vi.mocked(createAndSetOneStoryReaderSession);
+const needsAge = vi.mocked(readerNeedsAgeEligibilityByEmail);
 
 const STRONG = "one-story-reader-secret-for-tests-4b1!!";
 
@@ -55,6 +62,7 @@ describe("ONE STORY reader auth service", () => {
     });
     sendMagic.mockResolvedValue({ ok: true, mocked: true });
     setSession.mockResolvedValue(true);
+    needsAge.mockResolvedValue(false);
   });
 
   afterEach(() => {
@@ -116,6 +124,7 @@ describe("ONE STORY reader auth service", () => {
     consumeChallenge.mockResolvedValue({
       ok: true,
       emailNormalized: "reader@example.com",
+      ageConfirmedPending: false,
     });
     upsertReader.mockResolvedValue({
       id: "reader_1",
@@ -123,6 +132,13 @@ describe("ONE STORY reader auth service", () => {
       emailNormalized: "reader@example.com",
       name: null,
       emailVerifiedAt: new Date(),
+      ageConfirmedAt: null,
+      ageConfirmationVersion: null,
+      ageConfirmationWording: null,
+      journalConsentAt: null,
+      journalConsentVersion: null,
+      journalConsentWording: null,
+      journalConsentWithdrawnAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -165,6 +181,7 @@ describe("ONE STORY reader auth service", () => {
     consumeChallenge.mockResolvedValue({
       ok: true,
       emailNormalized: "owner@example.com",
+      ageConfirmedPending: false,
     });
     process.env.ONE_STORY_OWNER_TESTING_ALLOWLIST = "other@example.com";
 
@@ -188,6 +205,7 @@ describe("ONE STORY reader auth service", () => {
     consumeChallenge.mockResolvedValue({
       ok: true,
       emailNormalized: "anyone@example.com",
+      ageConfirmedPending: false,
     });
 
     const result = await confirmOneStoryReaderMagicLink({ token: "raw-token-value" });
@@ -207,6 +225,7 @@ describe("ONE STORY reader auth service", () => {
     consumeChallenge.mockResolvedValue({
       ok: true,
       emailNormalized: "owner@example.com",
+      ageConfirmedPending: false,
     });
     upsertReader.mockResolvedValue({
       id: "reader_owner",
@@ -214,13 +233,22 @@ describe("ONE STORY reader auth service", () => {
       emailNormalized: "owner@example.com",
       name: null,
       emailVerifiedAt: new Date(),
+      ageConfirmedAt: null,
+      ageConfirmationVersion: null,
+      ageConfirmationWording: null,
+      journalConsentAt: null,
+      journalConsentVersion: null,
+      journalConsentWording: null,
+      journalConsentWithdrawnAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
 
     const result = await confirmOneStoryReaderMagicLink({ token: "raw-token-value" });
     expect(result).toEqual({ ok: true });
-    expect(upsertReader).toHaveBeenCalledWith("owner@example.com");
+    expect(upsertReader).toHaveBeenCalledWith("owner@example.com", {
+      applyAgeEligibility: false,
+    });
     expect(setSession).toHaveBeenCalled();
   });
 
@@ -236,5 +264,29 @@ describe("ONE STORY reader auth service", () => {
     expect(result.ok).toBe(true);
     expect(createChallenge).not.toHaveBeenCalled();
     expect(sendMagic).not.toHaveBeenCalled();
+  });
+
+  it("requires age eligibility confirmation for new or unconfirmed readers", async () => {
+    needsAge.mockResolvedValue(true);
+    const denied = await requestOneStoryReaderMagicLink({
+      email: "new@example.com",
+      requestIp: "203.0.113.10",
+    });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.status).toBe(400);
+      expect(denied.error).toMatch(/18 years/i);
+    }
+    expect(createChallenge).not.toHaveBeenCalled();
+
+    const allowed = await requestOneStoryReaderMagicLink({
+      email: "new@example.com",
+      requestIp: "203.0.113.10",
+      ageConfirmed: true,
+    });
+    expect(allowed.ok).toBe(true);
+    expect(createChallenge).toHaveBeenCalledWith(
+      expect.objectContaining({ ageConfirmedPending: true }),
+    );
   });
 });

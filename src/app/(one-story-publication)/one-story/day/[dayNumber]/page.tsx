@@ -32,6 +32,7 @@ import {
 import {
   absoluteOneStoryCanonicalDayUrl,
   oneStoryDayHref,
+  oneStoryPrivacyHref,
   oneStorySignInHref,
 } from "@/lib/one-story/site";
 
@@ -110,7 +111,10 @@ export default async function OneStoryDayPage({
     devotionId: string;
     mode: "editor" | "guest";
     signInHref: string;
+    privacyHref: string;
     initialEntry: Awaited<ReturnType<typeof getJournalEntryForReader>>;
+    needsJournalConsent?: boolean;
+    needsAgeEligibility?: boolean;
   } | null = null;
 
   let personal: {
@@ -135,13 +139,17 @@ export default async function OneStoryDayPage({
         devotionId: devotion.id,
         mode: "editor",
         signInHref: oneStorySignInHref(surface),
+        privacyHref: oneStoryPrivacyHref(surface),
         initialEntry: entry,
+        needsJournalConsent: !reader.hasActiveJournalConsent,
+        needsAgeEligibility: !reader.ageConfirmedAt,
       };
     } else {
       myResponse = {
         devotionId: devotion.id,
         mode: "guest",
         signInHref: oneStorySignInHref(surface),
+        privacyHref: oneStoryPrivacyHref(surface),
         initialEntry: null,
       };
     }

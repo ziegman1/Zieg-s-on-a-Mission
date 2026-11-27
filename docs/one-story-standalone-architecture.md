@@ -163,7 +163,7 @@ See also `docs/one-story-reader-auth-architecture.md`.
 | Role isolation | `READER` cannot reach ZOAM admin; magic link must never elevate to ADMIN/STAFF |
 | Email collisions | Per 4A policy; privileged ZOAM accounts must not gain alternate admin entry via reader links |
 | Admin previews | Stay on `ziegsonamission.com/admin/one-story/preview/*` with staff session |
-| Email sender | Future `accounts@`, `daily@`, `hello@` on ONE STORY domain via **existing Resend** account |
+| Email sender | `journey@`, `accounts@` From identities; Reply-To / public contact `support@` via **existing Resend** account |
 
 **Not implemented in 3F** (by design).
 
@@ -175,7 +175,7 @@ Continue using the existing Resend account. After domain purchase:
 
 1. Add domain in Resend.  
 2. Publish DNS: SPF, DKIM (Resend records), DMARC (`p=none` → quarantine as maturity allows).  
-3. Configure from identities, e.g. `hello@`, `daily@`, `accounts@` (examples only).  
+3. Configure From identities `journey@` / `accounts@` and monitored Reply-To `support@`.  
 4. Keep Mission Hub / order senders on `ziegsonamission.com` unless intentionally consolidated.
 
 Do not send mail or change identities in Phase 3F.

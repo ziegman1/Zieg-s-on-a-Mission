@@ -14,7 +14,14 @@ export type JournalSaveResult =
       ok: false;
       error: string;
       status: number;
-      code?: "conflict" | "unauthorized" | "forbidden" | "disabled" | "invalid" | "unavailable";
+      code?:
+        | "conflict"
+        | "unauthorized"
+        | "forbidden"
+        | "disabled"
+        | "invalid"
+        | "unavailable"
+        | "journal_consent_required";
       current?: JournalEntryView | null;
     };
 

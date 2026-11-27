@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SessionListItem } from "@/lib/one-story/account/sessions";
 import type { JournalExportPreview } from "@/lib/one-story/account/export/types";
+import { ONE_STORY_SUPPORT_EMAIL } from "@/lib/one-story/privacy/consent-copy";
 import { OneStoryReaderSignOutButton } from "./one-story-reader-sign-out-button";
 
 type PartOption = { id: string; label: string };
@@ -23,6 +24,8 @@ type Props = {
   /** Admin preview scenario id forwarded to mock APIs. */
   previewScenario?: string;
   initialMessage?: string | null;
+  journalConsentActive?: boolean;
+  journalConsentAt?: string | null;
 };
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -49,6 +52,8 @@ export function OneStoryAccountPanel({
   previewMode = false,
   previewScenario = "default",
   initialMessage = null,
+  journalConsentActive = false,
+  journalConsentAt = null,
 }: Props) {
   const router = useRouter();
   const [name, setName] = useState(initialName ?? "");
@@ -69,6 +74,13 @@ export function OneStoryAccountPanel({
   const [order, setOrder] = useState<"narrative" | "chronological">("narrative");
   const [preview, setPreview] = useState<JournalExportPreview | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [consentActive, setConsentActive] = useState(journalConsentActive);
+  const [withdrawAcknowledged, setWithdrawAcknowledged] = useState(false);
+  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
+
+  const journalConsentUrl = previewMode
+    ? "/api/one-story/account/preview/journal-consent"
+    : "/api/one-story/account/journal-consent";
 
   const profileUrl = previewMode
     ? "/api/one-story/account/preview/profile"
@@ -610,9 +622,117 @@ export function OneStoryAccountPanel({
           journal content and reading behavior are not used for fundraising, marketing,
           advertising, or third-party profiling.
         </p>
-        <p>
-          <a href={privacyHref}>Read the ONE STORY privacy page</a>
+        <p className="os-empty-note">
+          Questions or privacy requests:{" "}
+          <a href={`mailto:${ONE_STORY_SUPPORT_EMAIL}`}>
+            {ONE_STORY_SUPPORT_EMAIL}
+          </a>
+          . For privacy or personal-data requests, please use the subject line
+          &ldquo;Privacy Request.&rdquo;
         </p>
+        <p>
+          <a href={privacyHref}>Read the ONE STORY Privacy Policy</a>
+        </p>
+
+        <hr className="os-account-rule" />
+
+        <h3 className="os-section-heading" style={{ fontSize: "1.05rem" }}>
+          Personal journal consent
+        </h3>
+        {consentActive ? (
+          <>
+            <p className="os-empty-note">
+              You have active journal consent
+              {journalConsentAt
+                ? ` (recorded ${new Date(journalConsentAt).toISOString().slice(0, 10)})`
+                : ""}
+              . You may withdraw consent at any time. Withdrawal stops new journal saves. Existing
+              entries remain until you export or delete them. Withdrawal does not delete your reader
+              account or cancel a separate email subscription.
+            </p>
+            {!showWithdrawConfirm ? (
+              <div className="os-account-actions">
+                <button
+                  type="button"
+                  className="os-cta os-cta-ghost"
+                  disabled={pending}
+                  onClick={() => setShowWithdrawConfirm(true)}
+                >
+                  Withdraw journal consent
+                </button>
+              </div>
+            ) : (
+              <div>
+                <p className="os-empty-note" role="status">
+                  Before withdrawing: export your journal above if you want a copy, and delete
+                  individual entries you no longer want stored. After withdrawal, ONE STORY will not
+                  accept new journal writes. We may still process existing data only as needed to
+                  complete deletion or export you request, or for security or legal obligations.
+                </p>
+                <label className="os-account-radio" style={{ alignItems: "flex-start" }}>
+                  <input
+                    type="checkbox"
+                    checked={withdrawAcknowledged}
+                    onChange={(e) => setWithdrawAcknowledged(e.target.checked)}
+                    disabled={pending}
+                    style={{ marginTop: "0.35rem" }}
+                  />
+                  <span>
+                    I understand that withdrawing consent stops new journal saves, and that I should
+                    export or delete existing entries first if I wish.
+                  </span>
+                </label>
+                <div className="os-account-actions">
+                  <button
+                    type="button"
+                    className="os-cta os-cta-danger"
+                    disabled={pending || !withdrawAcknowledged}
+                    onClick={() =>
+                      run(async () => {
+                        const res = await fetch(journalConsentUrl, {
+                          method: "DELETE",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ withdraw: true, acknowledged: true }),
+                        });
+                        const data = (await res.json().catch(() => ({}))) as { error?: string };
+                        if (!res.ok) {
+                          setError(data.error ?? "Unable to withdraw consent.");
+                          return;
+                        }
+                        setConsentActive(false);
+                        setShowWithdrawConfirm(false);
+                        setWithdrawAcknowledged(false);
+                        setMessage(
+                          "Journal consent withdrawn. Export or delete remaining entries anytime. New saves are paused.",
+                        );
+                        router.refresh();
+                      })
+                    }
+                  >
+                    Confirm withdrawal
+                  </button>
+                  <button
+                    type="button"
+                    className="os-cta os-cta-ghost"
+                    disabled={pending}
+                    onClick={() => {
+                      setShowWithdrawConfirm(false);
+                      setWithdrawAcknowledged(false);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="os-empty-note">
+            You have not granted active journal consent, or you withdrew it. You can still export or
+            delete existing entries. To write new reflections, open any day and complete the journal
+            consent step when prompted.
+          </p>
+        )}
       </section>
 
       <section className="os-journey-section" aria-labelledby="os-delete-heading">

@@ -2,6 +2,7 @@ import "server-only";
 
 import { Resend } from "resend";
 import { getOutboundEmailBlockReason } from "@/lib/runtime-guards";
+import { getOneStoryEmailReplyTo } from "@/lib/one-story/email/reply-to";
 import { getConfiguredOneStoryPublicOrigin } from "@/lib/one-story/site";
 import { renderTransactionalEmail } from "@/lib/one-story/email/transactional";
 
@@ -75,10 +76,12 @@ export async function sendOneStoryReaderMagicLinkEmail(
   }
 
   try {
+    // ONE STORY Resend domain: open/click tracking must remain off (domain-level).
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,
       to: input.to,
+      replyTo: getOneStoryEmailReplyTo(),
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OneStoryAccountPanel } from "@/components/one-story/one-story-account-panel";
+import { OneStoryAgeGateShell } from "@/components/one-story/one-story-age-gate-shell";
 import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
 import { isOneStoryAccountManagementEnabled } from "@/lib/one-story/account/config";
 import { getReaderProfile } from "@/lib/one-story/account/profile";
@@ -9,6 +10,7 @@ import { listReaderSessions, touchSessionLastSeen } from "@/lib/one-story/accoun
 import { isOneStoryJourneyEnabled } from "@/lib/one-story/journey/config";
 import { listPublishedCatalog } from "@/lib/one-story/journey/catalog";
 import { authorizeOneStoryOwnerTesting } from "@/lib/one-story/owner-testing/authorize";
+import { getReaderJournalConsentState } from "@/lib/one-story/privacy/journal-consent";
 import { requireOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
@@ -71,13 +73,14 @@ export default async function OneStoryAccountPage() {
   await touchSessionLastSeen(reader.sessionId).catch(() => undefined);
 
   const ownerAuthz = authorizeOneStoryOwnerTesting(reader);
-  const [profile, sessions, catalog] = await Promise.all([
+  const [profile, sessions, catalog, journalConsent] = await Promise.all([
     getReaderProfile({ readerId: reader.id }),
     listReaderSessions({
       readerId: reader.id,
       currentSessionId: reader.sessionId,
     }),
     listPublishedCatalog().catch(() => []),
+    getReaderJournalConsentState(reader.id),
   ]);
 
   let effectiveCatalog = catalog;
@@ -98,28 +101,36 @@ export default async function OneStoryAccountPage() {
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
-      <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
-        <OneStoryReaderAuthNav
-          surface={surface}
-          email={reader.email}
-          showOwnerTestingHub={ownerAuthz.ok}
+      <OneStoryAgeGateShell needsAgeEligibility={!reader.ageConfirmedAt}>
+        <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
+          <OneStoryReaderAuthNav
+            surface={surface}
+            email={reader.email}
+            showOwnerTestingHub={ownerAuthz.ok}
+          />
+        </div>
+        <OneStoryAccountPanel
+          email={profile?.email ?? reader.email}
+          displayName={profile?.name ?? reader.name}
+          createdAt={profile?.createdAt ?? new Date().toISOString()}
+          sessions={sessions}
+          parts={parts}
+          journeyHref={
+            isOneStoryJourneyEnabled() ? oneStoryJourneyHref(surface) : null
+          }
+          signInHref={oneStorySignInHref(surface)}
+          privacyHref={oneStoryPrivacyHref(surface)}
+          journalConsentActive={journalConsent.hasActiveConsent}
+          journalConsentAt={journalConsent.consentAt}
         />
-      </div>
-      <OneStoryAccountPanel
-        email={profile?.email ?? reader.email}
-        displayName={profile?.name ?? reader.name}
-        createdAt={profile?.createdAt ?? new Date().toISOString()}
-        sessions={sessions}
-        parts={parts}
-        journeyHref={
-          isOneStoryJourneyEnabled() ? oneStoryJourneyHref(surface) : null
-        }
-        signInHref={oneStorySignInHref(surface)}
-        privacyHref={oneStoryPrivacyHref(surface)}
-      />
-      <nav className="os-nav" aria-label="Account navigation" style={{ maxWidth: "40rem", margin: "0 auto", padding: "0 1.25rem 3rem" }}>
-        <Link href={oneStoryHomePath(surface)}>← ONE STORY home</Link>
-      </nav>
+        <nav
+          className="os-nav"
+          aria-label="Account navigation"
+          style={{ maxWidth: "40rem", margin: "0 auto", padding: "0 1.25rem 3rem" }}
+        >
+          <Link href={oneStoryHomePath(surface)}>← ONE STORY home</Link>
+        </nav>
+      </OneStoryAgeGateShell>
     </div>
   );
 }

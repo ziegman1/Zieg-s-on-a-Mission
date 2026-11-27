@@ -1,5 +1,6 @@
 import { ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES } from "@/lib/one-story/nav-routes";
 import type { OneStorySurface } from "@/lib/one-story/site";
+import { ONE_STORY_SUPPORT_EMAIL } from "@/lib/one-story/privacy/consent-copy";
 import {
   getZoamPublicOrigin,
   oneStoryAboutHref,
@@ -18,7 +19,7 @@ type Props = {
 
 /**
  * Minimal ONE STORY publication footer.
- * Contact email and legal policy text require owner approval before publishing specifics.
+ * Contact uses the approved support@ mailbox; physical mailing address remains env-gated.
  * Uses plain anchors for internal destinations so navigation is reliable in all hosts.
  */
 export function OneStorySiteFooter({
@@ -45,9 +46,7 @@ export function OneStorySiteFooter({
           {showFutureLinks ? (
             <a href={oneStorySubscribeHref(surface)}>Subscription</a>
           ) : null}
-          <span className="os-site-footer-pending" title="Contact details pending owner approval">
-            Contact
-          </span>
+          <a href={`mailto:${ONE_STORY_SUPPORT_EMAIL}`}>Contact</a>
         </nav>
         <p className="os-site-footer-credit">
           A publication of{" "}

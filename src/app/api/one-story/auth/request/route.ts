@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   email: z.string().max(254),
+  ageConfirmed: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
   const result = await requestOneStoryReaderMagicLink({
     email: parsed.data.email,
     requestIp: getTrustedClientIp(req),
+    ageConfirmed: parsed.data.ageConfirmed === true,
   });
 
   if (!result.ok) {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     oneStoryDevotion: { findFirst: vi.fn() },
+    oneStoryReader: { findUnique: vi.fn() },
     oneStoryJournalEntry: {
       findUnique: vi.fn(),
       findUniqueOrThrow: vi.fn(),
@@ -25,6 +26,7 @@ import {
 import { resetOneStoryJournalMockStoreForTests } from "./mock-store";
 
 const devotionFind = vi.mocked(prisma.oneStoryDevotion.findFirst);
+const readerFind = vi.mocked(prisma.oneStoryReader.findUnique);
 
 describe("ONE STORY journal service (mock persistence)", () => {
   beforeEach(() => {
@@ -145,11 +147,16 @@ describe("ONE STORY journal database mode guards", () => {
     process.env.ONE_STORY_JOURNAL_PERSISTENCE_MODE = "database";
     delete process.env.ONE_STORY_JOURNAL_ENCRYPTION_KEY;
     delete process.env.ONE_STORY_JOURNAL_ENCRYPTION_KEY_V1;
+    readerFind.mockResolvedValue({
+      journalConsentAt: new Date(),
+      journalConsentWithdrawnAt: null,
+    } as never);
   });
 
   afterEach(() => {
     delete process.env.ONE_STORY_JOURNAL_ENABLED;
     delete process.env.ONE_STORY_JOURNAL_PERSISTENCE_MODE;
+    vi.clearAllMocks();
   });
 
   it("fails closed without encryption key", async () => {
@@ -179,6 +186,24 @@ describe("ONE STORY journal database mode guards", () => {
     if (!result.ok) {
       expect(result.status).toBe(403);
       expect(result.code).toBe("forbidden");
+    }
+  });
+
+  it("requires journal consent before database writes", async () => {
+    readerFind.mockResolvedValue({
+      journalConsentAt: null,
+      journalConsentWithdrawnAt: null,
+    } as never);
+    const result = await saveJournalEntryForReader({
+      readerId: "reader_a",
+      devotionId: "dev_1",
+      plaintext: "no consent",
+      expectedRevision: 0,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(403);
+      expect(result.code).toBe("journal_consent_required");
     }
   });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OneStoryAgeGateShell } from "@/components/one-story/one-story-age-gate-shell";
 import { OneStoryJourneyDashboard } from "@/components/one-story/one-story-journey-dashboard";
 import { OneStoryReaderAuthNav } from "@/components/one-story/one-story-reader-auth-nav";
 import { oneStoryFontVariables } from "@/lib/one-story/fonts";
@@ -94,23 +95,25 @@ export default async function OneStoryJourneyPage() {
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
-      <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
-        <OneStoryReaderAuthNav
+      <OneStoryAgeGateShell needsAgeEligibility={!reader.ageConfirmedAt}>
+        <div style={{ padding: "0.75rem 1.25rem 0", textAlign: "center" }}>
+          <OneStoryReaderAuthNav
+            surface={surface}
+            email={reader.email}
+            showOwnerTestingHub={ownerAuthz.ok}
+          />
+        </div>
+        <OneStoryJourneyDashboard
+          dashboard={dashboard}
           surface={surface}
           email={reader.email}
-          showOwnerTestingHub={ownerAuthz.ok}
+          accountHref={oneStoryAccountHref(surface)}
+          journalHref={oneStoryJournalHistoryHref(surface)}
+          signInHref={oneStorySignInHref(surface)}
+          dayBase={dayBase}
+          restrictedFixtureMode={restrictedFixtureMode}
         />
-      </div>
-      <OneStoryJourneyDashboard
-        dashboard={dashboard}
-        surface={surface}
-        email={reader.email}
-        accountHref={oneStoryAccountHref(surface)}
-        journalHref={oneStoryJournalHistoryHref(surface)}
-        signInHref={oneStorySignInHref(surface)}
-        dayBase={dayBase}
-        restrictedFixtureMode={restrictedFixtureMode}
-      />
+      </OneStoryAgeGateShell>
     </div>
   );
 }

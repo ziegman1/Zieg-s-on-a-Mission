@@ -158,6 +158,27 @@ export async function saveJournalEntryForReader(input: {
     };
   }
 
+  // Explicit journal consent required before creating or updating journal content.
+  // Deletion remains available after withdrawal via deleteJournalEntryForReader.
+  // Empty plaintext saves still require active consent (use DELETE after withdrawal).
+  // forceMock (unit/admin preview) skips DB consent lookup.
+  if (!input.forceMock) {
+    const {
+      getReaderJournalConsentState,
+      JOURNAL_CONSENT_REQUIRED_CODE,
+      JOURNAL_CONSENT_REQUIRED_MESSAGE,
+    } = await import("@/lib/one-story/privacy/journal-consent");
+    const consent = await getReaderJournalConsentState(input.readerId);
+    if (!consent.hasActiveConsent) {
+      return {
+        ok: false,
+        error: JOURNAL_CONSENT_REQUIRED_MESSAGE,
+        status: 403,
+        code: JOURNAL_CONSENT_REQUIRED_CODE,
+      };
+    }
+  }
+
   if (input.plaintext.length > ONE_STORY_JOURNAL_MAX_CHARS) {
     return {
       ok: false,

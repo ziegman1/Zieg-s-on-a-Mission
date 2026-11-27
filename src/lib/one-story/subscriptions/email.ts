@@ -2,6 +2,7 @@ import "server-only";
 
 import { Resend } from "resend";
 import { getOutboundEmailBlockReason } from "@/lib/runtime-guards";
+import { getOneStoryEmailReplyTo } from "@/lib/one-story/email/reply-to";
 import { ONE_STORY_SUBSCRIPTION_FROM_FALLBACK } from "@/lib/one-story/subscriptions/config";
 import { getConfiguredOneStoryPublicOrigin } from "@/lib/one-story/site";
 import { renderTransactionalEmail } from "@/lib/one-story/email/transactional";
@@ -54,7 +55,7 @@ export async function sendOneStorySubscriptionConfirmEmail(
   const from =
     (process.env.ONE_STORY_EMAIL_FROM ?? "").trim() ||
     (shouldMock() ? ONE_STORY_SUBSCRIPTION_FROM_FALLBACK : "");
-  const replyTo = (process.env.ONE_STORY_EMAIL_REPLY_TO ?? "").trim() || undefined;
+  const replyTo = getOneStoryEmailReplyTo();
   const rendered = renderConfirm(input);
 
   if (!from && !shouldMock()) {
@@ -72,11 +73,12 @@ export async function sendOneStorySubscriptionConfirmEmail(
   }
 
   try {
+    // ONE STORY Resend domain: open/click tracking must remain off (domain-level).
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,
       to: input.to,
-      ...(replyTo ? { replyTo } : {}),
+      replyTo,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,

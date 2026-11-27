@@ -20,6 +20,7 @@ const bodySchema = z.object({
   email: z.string().max(254),
   firstName: z.string().max(ONE_STORY_FIRST_NAME_MAX).optional().nullable(),
   consent: z.boolean(),
+  ageConfirmed: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
     email: parsed.data.email,
     firstName: parsed.data.firstName,
     consent: parsed.data.consent,
+    ageConfirmed: parsed.data.ageConfirmed === true,
     requestIp: getTrustedClientIp(req),
   });
   if (!result.ok) {

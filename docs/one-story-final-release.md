@@ -19,7 +19,7 @@
 | Scripture attribution | **BSB** (public domain) — **126/126** converted 2026-11-27; see `docs/one-story-scripture-standard.md` |
 | Consent daily-v1 | Preserved |
 | Email designs | Approved in this release (confirm / welcome / devotion) |
-| Privacy | Reader-facing copy finalized; **no invented contact** |
+| Privacy | Policy effective **2026-11-27**; contact **support@onestoryjourney.com** (subject “Privacy Request”); age + journal consent enforced; **mailing address still owner-authorized only** |
 | Prod env (present, values not exposed) | Reader auth, journal, journey, account mgmt, owner-testing, ONE_STORY Resend, secrets, Supabase, `CRON_SECRET` |
 | Prod env (intentionally absent until activation) | Subscriptions / daily delivery flags, `ONE_STORY_EMAIL_DELIVERY_MODE` live, default OG URL, mailing address |
 | `vercel.json` ONE STORY cron | **Not registered** (Mission Hub cron only) |
@@ -27,7 +27,7 @@
 
 ### Scripture / BSB
 Part I uses the **Berean Standard Bible** (public domain as of 2026-04-30 per berean.bible/terms.htm). No Crossway volume ceiling applies to BSB. Attribution + berean.bible link shipped on web + devotion emails.  
-**Outstanding:** Designate publisher privacy contact + physical mailing address (not invented).
+**Outstanding:** Owner must create/monitor `support@onestoryjourney.com` (Hostinger steps in `docs/one-story-privacy-mailbox-hostinger.md`), set `ONE_STORY_EMAIL_REPLY_TO=support@onestoryjourney.com`, and authorize `ONE_STORY_MAILING_ADDRESS` before publishing a physical address (`docs/one-story-mailing-address-authorization.md`). Apply migration `20261127190000_add_one_story_privacy_consents` before production consent enforcement. Confirm Resend open/click tracking off on the ONE STORY domain only. Do not use privacy@ or hello@ for ONE STORY.
 
 ### Multimedia fixes in this release
 - Preview banner no longer shows contradictory “Unpublished preview · PUBLISHED”
@@ -42,14 +42,16 @@ Use **approved disposable recipients only**. Do not use ministry lists. Do not d
 1. Public part page: cover, intro, play/seek/mute audio (desktop + mobile)
 2. Confirm no music video until URL saved; save a YouTube URL and verify embed
 3. Passwordless sign-in (owner allowlist) + session revoke / sign out everywhere
-4. Journal save, reload, second device/browser
-5. My Journey progress + bookmarks
-6. Journal PDF/MD/JSON + personal data package exports (`private, no-store`)
-7. Subscribe (when flag on for AAT): confirm email → welcome → Day 001 immediate
-8. Email HTML: canonical onestoryjourney.com links; SPF/DKIM/DMARC pass on received message
-9. Pause / resume / unsubscribe
-10. Disposable account deletion
-11. Confirm ZOAM shop/Mission Hub unaffected
+4. Age eligibility checkbox (new account) + one-time gate for any pre-existing account without recorded eligibility
+5. Journal consent before first save; withdraw + export/delete path in My Account
+6. Journal save, reload, second device/browser
+7. My Journey progress + bookmarks
+8. Journal PDF/MD/JSON + personal data package exports (`private, no-store`)
+9. Subscribe (when flag on for AAT): age + daily-v1 consent separate; confirm email → welcome → Day 001 immediate
+10. Email HTML: canonical onestoryjourney.com links; manage/unsubscribe/privacy; List-Unsubscribe; mailing address only if env set; SPF/DKIM/DMARC pass
+11. Pause / resume / unsubscribe (independent of account deletion)
+12. Disposable account deletion
+13. Confirm ZOAM shop/Mission Hub unaffected; no storefront analytics on ONE STORY host
 
 ---
 
@@ -76,7 +78,8 @@ Redeploy previous Ready deployment; unset newly flipped subscription/delivery fl
 
 **Blockers before unrestricted public email / enrollment**
 - Owner AAT sign-off  
-- Privacy contact email + mailing address still undesignated (legal/ops gap)  
+- `support@onestoryjourney.com` live + monitored; Reply-To set; mailing address owner-authorized before footer publication  
+- Privacy consents migration applied in shared prod DB  
 - 42 days still DRAFT (must publish in activation)  
 - Subscriptions / delivery / ONE STORY cron not yet enabled (by design until AAT)  
 

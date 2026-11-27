@@ -51,6 +51,8 @@ async function opportunisticCleanup(): Promise<void> {
 export async function requestOneStoryReaderMagicLink(input: {
   email: string;
   requestIp?: string | null;
+  /** Explicit 18+ confirmation from the form (unchecked by default). */
+  ageConfirmed?: boolean;
 }): Promise<
   | typeof GENERIC_REQUEST_OK
   | { ok: false; error: string; status: number }
@@ -68,6 +70,13 @@ export async function requestOneStoryReaderMagicLink(input: {
   }
 
   const emailNormalized = normalizeReaderEmail(input.email);
+
+  const { readerNeedsAgeEligibilityByEmail, AGE_ELIGIBILITY_REQUIRED_MESSAGE } =
+    await import("@/lib/one-story/privacy/age-eligibility");
+  const needsAge = await readerNeedsAgeEligibilityByEmail(emailNormalized);
+  if (needsAge && !input.ageConfirmed) {
+    return { ok: false, error: AGE_ELIGIBILITY_REQUIRED_MESSAGE, status: 400 };
+  }
 
   // Owner-testing mode: only allowlisted emails receive magic links (opaque otherwise).
   if (
@@ -108,6 +117,7 @@ export async function requestOneStoryReaderMagicLink(input: {
   const { rawToken, expiresAt } = await createReaderAuthChallenge({
     email: emailNormalized,
     requestIp: input.requestIp,
+    ageConfirmedPending: Boolean(needsAge && input.ageConfirmed),
   });
 
   // Intermediate confirm page — GET by email scanners must not consume the token.
@@ -189,7 +199,9 @@ export async function confirmOneStoryReaderMagicLink(input: {
     };
   }
 
-  const reader = await upsertReaderFromVerifiedEmail(consumed.emailNormalized);
+  const reader = await upsertReaderFromVerifiedEmail(consumed.emailNormalized, {
+    applyAgeEligibility: consumed.ageConfirmedPending,
+  });
   const set = await createAndSetOneStoryReaderSession({
     readerId: reader.id,
     email: reader.email,

@@ -21,7 +21,7 @@ Local implementation complete. Production personal/subscription/delivery flags r
 - **From name:** ONE STORY (via `ONE_STORY_EMAIL_FROM`)
 - **Subject:** `Day 001 | Before the Beginning` (zero-padded day + original title)
 - **Preview text:** original THE THOUGHT (whitespace-normalized; soft truncate)
-- **Reply-To:** `ONE_STORY_EMAIL_REPLY_TO`
+- **Reply-To:** `support@onestoryjourney.com` (`ONE_STORY_EMAIL_REPLY_TO`; code default if unset)
 - Never falls back to ZOAM credentials
 
 ## Structure
@@ -68,7 +68,7 @@ Imported Part I passages currently store **reference + text only** — no transl
 | Item | Status |
 |---|---|
 | Sender name / From | Prepared (`ONE_STORY_EMAIL_FROM`) |
-| Reply-To | Prepared (`ONE_STORY_EMAIL_REPLY_TO`) |
+| Reply-To | `support@onestoryjourney.com` (`ONE_STORY_EMAIL_REPLY_TO`) |
 | Physical mailing address | **Not provided** — footer omits unless `ONE_STORY_MAILING_ADDRESS` is set. Do not invent. |
 
 ## Local preview

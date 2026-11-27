@@ -10,6 +10,9 @@ export type MockSubscription = {
   consentSource: string | null;
   consentVersion: string | null;
   consentWording: string | null;
+  ageConfirmedAt: Date | null;
+  ageConfirmationVersion: string | null;
+  ageConfirmationWording: string | null;
   confirmedAt: Date | null;
   nextDayNumber: number;
   lastDeliveredDay: number | null;
@@ -77,6 +80,9 @@ export function mockUpsertSubscription(input: {
   consentSource?: string | null;
   consentVersion?: string | null;
   consentWording?: string | null;
+  ageConfirmedAt?: Date | null;
+  ageConfirmationVersion?: string | null;
+  ageConfirmationWording?: string | null;
 }): MockSubscription {
   const existing = mockGetByEmail(input.emailNormalized);
   const now = new Date();
@@ -90,6 +96,11 @@ export function mockUpsertSubscription(input: {
       consentSource: input.consentSource ?? existing.consentSource,
       consentVersion: input.consentVersion ?? existing.consentVersion,
       consentWording: input.consentWording ?? existing.consentWording,
+      ageConfirmedAt: input.ageConfirmedAt ?? existing.ageConfirmedAt,
+      ageConfirmationVersion:
+        input.ageConfirmationVersion ?? existing.ageConfirmationVersion,
+      ageConfirmationWording:
+        input.ageConfirmationWording ?? existing.ageConfirmationWording,
       updatedAt: now,
     };
     subscriptions.set(existing.id, next);
@@ -106,6 +117,9 @@ export function mockUpsertSubscription(input: {
     consentSource: input.consentSource ?? "subscribe_form",
     consentVersion: input.consentVersion ?? null,
     consentWording: input.consentWording ?? null,
+    ageConfirmedAt: input.ageConfirmedAt ?? null,
+    ageConfirmationVersion: input.ageConfirmationVersion ?? null,
+    ageConfirmationWording: input.ageConfirmationWording ?? null,
     confirmedAt: null,
     nextDayNumber: 1,
     lastDeliveredDay: null,

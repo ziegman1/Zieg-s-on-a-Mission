@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ONE_STORY_AGE_ELIGIBILITY_WORDING } from "@/lib/one-story/privacy/consent-copy";
 import { ONE_STORY_CONSENT_WORDING } from "@/lib/one-story/subscriptions/consent-copy";
 
 type Props = {
@@ -18,6 +19,7 @@ export function OneStorySubscribeForm({
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +39,7 @@ export function OneStorySubscribeForm({
           email: email.trim(),
           firstName: firstName.trim() || null,
           consent,
+          ageConfirmed,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -86,6 +89,17 @@ export function OneStorySubscribeForm({
       <label className="os-account-radio" style={{ marginTop: "1.25rem", alignItems: "flex-start" }}>
         <input
           type="checkbox"
+          checked={ageConfirmed}
+          onChange={(e) => setAgeConfirmed(e.target.checked)}
+          disabled={pending}
+          style={{ marginTop: "0.35rem" }}
+        />
+        <span>{ONE_STORY_AGE_ELIGIBILITY_WORDING}</span>
+      </label>
+
+      <label className="os-account-radio" style={{ marginTop: "0.85rem", alignItems: "flex-start" }}>
+        <input
+          type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
           disabled={pending}
@@ -102,12 +116,17 @@ export function OneStorySubscribeForm({
       ) : null}
 
       <div className="os-account-actions">
-        <button type="submit" className="os-cta" disabled={pending || !consent || !email.trim()}>
+        <button
+          type="submit"
+          className="os-cta"
+          disabled={pending || !consent || !ageConfirmed || !email.trim()}
+        >
           {pending ? "Sending…" : "Begin My Journey"}
         </button>
       </div>
       <p className="os-empty-note" style={{ marginTop: "1rem", textAlign: "center" }}>
-        Free. No account required. Unsubscribe at any time.
+        Free. No reader account required. Age eligibility and email consent are separate. Unsubscribe
+        at any time.
       </p>
     </form>
   );

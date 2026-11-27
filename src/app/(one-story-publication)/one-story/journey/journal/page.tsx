@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OneStoryAgeGateShell } from "@/components/one-story/one-story-age-gate-shell";
 import { OneStoryJournalHistory } from "@/components/one-story/one-story-journal-history";
 import { requireOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
@@ -68,22 +69,24 @@ export default async function OneStoryJournalHistoryPage({
 
   return (
     <div className={`one-story-root ${oneStoryFontVariables}`}>
-      <OneStoryJournalHistory
-        items={history.items}
-        totalMatched={history.totalMatched}
-        searchScopeLimit={history.searchScopeLimit}
-        partOptions={partOptions}
-        dayBase={oneStoryNavRoutesForSurface(surface).dayBase}
-        journeyHref={oneStoryJourneyHref(surface)}
-        initialQuery={sp.q ?? ""}
-        initialPartId={sp.part ?? ""}
-        initialSort={sort}
-      />
-      <div className="one-story-shell">
-        <nav className="os-nav" aria-label="Home">
-          <Link href={oneStoryHomePath(surface)}>ONE STORY home</Link>
-        </nav>
-      </div>
+      <OneStoryAgeGateShell needsAgeEligibility={!reader.ageConfirmedAt}>
+        <OneStoryJournalHistory
+          items={history.items}
+          totalMatched={history.totalMatched}
+          searchScopeLimit={history.searchScopeLimit}
+          partOptions={partOptions}
+          dayBase={oneStoryNavRoutesForSurface(surface).dayBase}
+          journeyHref={oneStoryJourneyHref(surface)}
+          initialQuery={sp.q ?? ""}
+          initialPartId={sp.part ?? ""}
+          initialSort={sort}
+        />
+        <div className="one-story-shell">
+          <nav className="os-nav" aria-label="Home">
+            <Link href={oneStoryHomePath(surface)}>ONE STORY home</Link>
+          </nav>
+        </div>
+      </OneStoryAgeGateShell>
     </div>
   );
 }

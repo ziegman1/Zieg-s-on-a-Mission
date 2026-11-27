@@ -16,6 +16,7 @@ import {
   shouldMockDevotionEmail,
 } from "@/lib/one-story/delivery/config";
 import { getConfiguredMailingAddress } from "@/lib/one-story/delivery/renderer";
+import { getOneStoryEmailReplyTo } from "@/lib/one-story/email/reply-to";
 import {
   previewOneStoryWelcomeEmail,
   renderOneStoryWelcomeEmail,
@@ -152,7 +153,7 @@ async function sendWelcomeMessage(input: {
   const from =
     (process.env.ONE_STORY_EMAIL_FROM ?? "").trim() ||
     (shouldMockDevotionEmail() ? ONE_STORY_SUBSCRIPTION_FROM_FALLBACK : "");
-  const replyTo = (process.env.ONE_STORY_EMAIL_REPLY_TO ?? "").trim() || undefined;
+  const replyTo = getOneStoryEmailReplyTo();
 
   if (shouldMockDevotionEmail() || getOutboundEmailBlockReason()) {
     welcomeMockOutbox.push({
@@ -187,11 +188,12 @@ async function sendWelcomeMessage(input: {
   }
 
   try {
+    // ONE STORY Resend domain: open/click tracking must remain off (domain-level).
     const resend = new Resend(key);
     const { data, error } = await resend.emails.send({
       from,
       to: input.to,
-      ...(replyTo ? { replyTo } : {}),
+      replyTo,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,

@@ -50,7 +50,10 @@ type Props = {
     devotionId: string;
     mode: MyResponseMode;
     signInHref?: string;
+    privacyHref?: string;
     initialEntry?: JournalEntryView | null;
+    needsJournalConsent?: boolean;
+    needsAgeEligibility?: boolean;
   } | null;
   /** Progress + bookmarks when MY JOURNEY is enabled (or admin preview). */
   personal?: {
@@ -184,7 +187,10 @@ export function OneStoryDevotionView({
             dayLabel={dayPadded}
             mode={myResponse.mode}
             signInHref={myResponse.signInHref}
+            privacyHref={myResponse.privacyHref}
             initialEntry={myResponse.initialEntry}
+            needsJournalConsent={myResponse.needsJournalConsent}
+            needsAgeEligibility={myResponse.needsAgeEligibility}
           />
         ) : null}
 

@@ -10,7 +10,7 @@ Local implementation complete. **Do not apply migrations, commit, push, deploy, 
 | `ONE_STORY_DAILY_DELIVERY_ENABLED` | Future scheduler only — remains off |
 | `ONE_STORY_SUBSCRIPTION_PERSISTENCE_MODE` | `mock` \| `database` |
 | `ONE_STORY_EMAIL_FROM` | `ONE STORY <journey@onestoryjourney.com>` |
-| `ONE_STORY_EMAIL_REPLY_TO` | Monitored mailbox (prepare before launch) |
+| `ONE_STORY_EMAIL_REPLY_TO` | `support@onestoryjourney.com` (monitored; code default if unset) |
 | Reused | `ONE_STORY_RESEND_API_KEY`, `ONE_STORY_PUBLIC_ORIGIN`, email mock mode |
 
 Enrollment never implicitly activates daily delivery.

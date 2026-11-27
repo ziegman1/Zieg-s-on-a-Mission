@@ -9,6 +9,7 @@ import {
   renderDevotionEmail,
   type DevotionEmailContent,
 } from "@/lib/one-story/delivery/renderer";
+import { getOneStoryEmailReplyTo } from "@/lib/one-story/email/reply-to";
 import { ONE_STORY_SUBSCRIPTION_FROM_FALLBACK } from "@/lib/one-story/subscriptions/config";
 
 export type DevotionSendFailureCategory =
@@ -67,7 +68,7 @@ export async function sendOneStoryDevotionEmail(input: {
   const from =
     (process.env.ONE_STORY_EMAIL_FROM ?? "").trim() ||
     (shouldMockDevotionEmail() ? ONE_STORY_SUBSCRIPTION_FROM_FALLBACK : "");
-  const replyTo = (process.env.ONE_STORY_EMAIL_REPLY_TO ?? "").trim() || undefined;
+  const replyTo = getOneStoryEmailReplyTo();
 
   if (shouldMockDevotionEmail() || getOutboundEmailBlockReason()) {
     if (input.simulateFailure === "rate_limited") {
@@ -117,11 +118,13 @@ export async function sendOneStoryDevotionEmail(input: {
   }
 
   try {
+    // Open/click tracking is a Resend *domain* setting. Keep it disabled on the
+    // ONE STORY sending domain only — see docs/one-story-privacy-analytics-audit.md.
     const resend = new Resend(key);
     const { data, error } = await resend.emails.send({
       from,
       to: input.to,
-      ...(replyTo ? { replyTo } : {}),
+      replyTo,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,

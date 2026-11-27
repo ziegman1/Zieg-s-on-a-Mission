@@ -178,6 +178,8 @@ export async function requestOneStorySubscription(input: {
   email: string;
   firstName?: string | null;
   consent: boolean;
+  /** Explicit 18+ confirmation — independent of daily-v1 email consent. */
+  ageConfirmed?: boolean;
   consentSource?: string;
   requestIp?: string | null;
   forceMock?: boolean;
@@ -197,6 +199,23 @@ export async function requestOneStorySubscription(input: {
       status: 400,
     };
   }
+
+  if (!input.ageConfirmed) {
+    const { AGE_ELIGIBILITY_REQUIRED_MESSAGE } = await import(
+      "@/lib/one-story/privacy/age-eligibility"
+    );
+    return { ok: false, error: AGE_ELIGIBILITY_REQUIRED_MESSAGE, status: 400 };
+  }
+
+  const {
+    ONE_STORY_AGE_ELIGIBILITY_VERSION,
+    ONE_STORY_AGE_ELIGIBILITY_WORDING,
+  } = await import("@/lib/one-story/privacy/consent-copy");
+  const ageFields = {
+    ageConfirmedAt: new Date(),
+    ageConfirmationVersion: ONE_STORY_AGE_ELIGIBILITY_VERSION,
+    ageConfirmationWording: ONE_STORY_AGE_ELIGIBILITY_WORDING,
+  };
 
   if (!isValidReaderEmail(input.email)) return GENERIC_OK;
 
@@ -239,6 +258,7 @@ export async function requestOneStorySubscription(input: {
       consentSource: input.consentSource ?? "subscribe_form",
       consentVersion: ONE_STORY_CONSENT_VERSION,
       consentWording: ONE_STORY_CONSENT_WORDING,
+      ...ageFields,
     });
     // Clear prior unsubscribe markers on renewed consent request.
     mockUpdateSubscription(row.id, {
@@ -278,6 +298,7 @@ export async function requestOneStorySubscription(input: {
           consentSource: input.consentSource ?? "subscribe_form",
           consentVersion: ONE_STORY_CONSENT_VERSION,
           consentWording: ONE_STORY_CONSENT_WORDING,
+          ...ageFields,
           confirmedAt: null,
           unsubscribedAt: null,
           pausedAt: null,
@@ -293,6 +314,7 @@ export async function requestOneStorySubscription(input: {
           consentSource: input.consentSource ?? "subscribe_form",
           consentVersion: ONE_STORY_CONSENT_VERSION,
           consentWording: ONE_STORY_CONSENT_WORDING,
+          ...ageFields,
           nextDayNumber: 1,
         },
       });

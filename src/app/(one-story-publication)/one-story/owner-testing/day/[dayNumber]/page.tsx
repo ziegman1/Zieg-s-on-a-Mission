@@ -23,7 +23,11 @@ import { getAuthorizedOneStoryReader } from "@/lib/one-story/reader-auth/authori
 import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import { renderOneStorySections, toStructuredContent } from "@/lib/one-story/render";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
-import { oneStoryHomePath, oneStorySignInHref } from "@/lib/one-story/site";
+import {
+  oneStoryHomePath,
+  oneStoryPrivacyHref,
+  oneStorySignInHref,
+} from "@/lib/one-story/site";
 import "@/components/one-story/one-story.css";
 
 export const dynamic = "force-dynamic";
@@ -163,7 +167,10 @@ export default async function OneStoryOwnerTestingDayPage({ params }: Params) {
                 devotionId: devotion.id,
                 mode: "editor",
                 signInHref: signIn,
+                privacyHref: oneStoryPrivacyHref(surface),
                 initialEntry,
+                needsJournalConsent: !reader!.hasActiveJournalConsent,
+                needsAgeEligibility: !reader!.ageConfirmedAt,
               }
             : null
         }

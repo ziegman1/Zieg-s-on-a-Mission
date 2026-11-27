@@ -79,10 +79,21 @@ describe("ONE STORY subscriptions (mock)", () => {
     });
     expect(denied.ok).toBe(false);
 
+    const ageDenied = await requestOneStorySubscription({
+      email: "a@example.com",
+      consent: true,
+      forceMock: true,
+    });
+    expect(ageDenied.ok).toBe(false);
+    if (!ageDenied.ok) {
+      expect(ageDenied.error).toMatch(/18 years/i);
+    }
+
     const req = await requestOneStorySubscription({
       email: "A@Example.com",
       firstName: "Ada",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     expect(req.ok).toBe(true);
@@ -133,6 +144,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     await requestOneStorySubscription({
       email: "welcome-once@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     const token = new URL(
@@ -165,6 +177,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     await requestOneStorySubscription({
       email: "dup@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     const token = new URL(
@@ -176,6 +189,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     const again = await requestOneStorySubscription({
       email: "DUP@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     expect(again.ok).toBe(true);
@@ -186,6 +200,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     await requestOneStorySubscription({
       email: "flow@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     const token = new URL(
@@ -218,6 +233,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     await requestOneStorySubscription({
       email: "flow@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     expect(getOneStorySubscriptionEmailMockOutbox().length).toBe(1);
@@ -252,6 +268,7 @@ describe("ONE STORY subscriptions (mock)", () => {
     await requestOneStorySubscription({
       email: "manage@example.com",
       consent: true,
+      ageConfirmed: true,
       forceMock: true,
     });
     const token = new URL(

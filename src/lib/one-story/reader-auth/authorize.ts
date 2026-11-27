@@ -16,6 +16,8 @@ import { oneStorySignInHref, type OneStorySurface } from "@/lib/one-story/site";
 export type AuthorizedOneStoryReader = OneStoryReaderSession & {
   id: string;
   name: string | null;
+  ageConfirmedAt: string | null;
+  hasActiveJournalConsent: boolean;
 };
 
 /**
@@ -30,16 +32,29 @@ export async function getAuthorizedOneStoryReader(): Promise<AuthorizedOneStoryR
 
   const reader = await prisma.oneStoryReader.findUnique({
     where: { id: session.readerId },
-    select: { id: true, email: true, name: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      ageConfirmedAt: true,
+      journalConsentAt: true,
+      journalConsentWithdrawnAt: true,
+    },
   });
   if (!reader) return null;
   if (normalizeLoose(reader.email) !== normalizeLoose(session.email)) return null;
+
+  const hasActiveJournalConsent = Boolean(
+    reader.journalConsentAt && !reader.journalConsentWithdrawnAt,
+  );
 
   return {
     ...session,
     id: reader.id,
     email: reader.email,
     name: reader.name,
+    ageConfirmedAt: reader.ageConfirmedAt?.toISOString() ?? null,
+    hasActiveJournalConsent,
   };
 }
 

@@ -10,6 +10,7 @@ import {
   removeBookmark,
 } from "@/lib/one-story/journey/bookmarks";
 import { assertPublishedOrOwnerTestingFixture } from "@/lib/one-story/owner-testing/fixture";
+import { rejectIfMissingAgeEligibility } from "@/lib/one-story/privacy/require-age";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -32,6 +33,8 @@ export async function GET(req: Request) {
   if (!reader) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401, headers: NO_STORE });
   }
+  const ageBlock = rejectIfMissingAgeEligibility(reader);
+  if (ageBlock) return ageBlock;
   const devotionId = new URL(req.url).searchParams.get("devotionId")?.trim();
   if (!devotionId) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400, headers: NO_STORE });
@@ -54,6 +57,8 @@ export async function POST(req: Request) {
   if (!reader) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401, headers: NO_STORE });
   }
+  const ageBlock = rejectIfMissingAgeEligibility(reader);
+  if (ageBlock) return ageBlock;
 
   let json: unknown;
   try {

@@ -1098,6 +1098,15 @@ model OneStoryReader {
   emailNormalized String    @unique @map("email_normalized")
   name            String?
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  /// Adult eligibility confirmation (18+). Null until explicitly recorded — never invented.
+  ageConfirmedAt           DateTime? @map("age_confirmed_at") @db.Timestamptz(6)
+  ageConfirmationVersion   String?   @map("age_confirmation_version")
+  ageConfirmationWording   String?   @map("age_confirmation_wording") @db.Text
+  /// Explicit journal processing consent. Independent of age + email subscription consent.
+  journalConsentAt           DateTime? @map("journal_consent_at") @db.Timestamptz(6)
+  journalConsentVersion      String?   @map("journal_consent_version")
+  journalConsentWording      String?   @map("journal_consent_wording") @db.Text
+  journalConsentWithdrawnAt  DateTime? @map("journal_consent_withdrawn_at") @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1162,6 +1171,8 @@ model OneStoryReaderAuthChallenge {
   /** Optional abuse/supersede marker — never used to mirror ZOAM roles. */
   blockedReason   String?   @map("blocked_reason")
   requestIpHash   String?   @map("request_ip_hash")
+  /// When true, apply age eligibility to the reader on successful verify (if not already set).
+  ageConfirmedPending Boolean @default(false) @map("age_confirmed_pending")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([emailNormalized, createdAt])
@@ -1263,6 +1274,10 @@ model OneStorySubscription {
   consentVersion   String?                    @map("consent_version")
   /// Exact consent wording accepted (audit).
   consentWording   String?                    @map("consent_wording") @db.Text
+  /// Adult eligibility (18+) — independent of daily-v1 email consent.
+  ageConfirmedAt         DateTime? @map("age_confirmed_at") @db.Timestamptz(6)
+  ageConfirmationVersion String?   @map("age_confirmation_version")
+  ageConfirmationWording String?   @map("age_confirmation_wording") @db.Text
   confirmedAt      DateTime?                  @map("confirmed_at") @db.Timestamptz(6)
   /// Next narrative day to deliver (starts at 1). Independent of reader progress.
   nextDayNumber    Int                        @default(1) @map("next_day_number")

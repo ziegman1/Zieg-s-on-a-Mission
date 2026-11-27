@@ -10,6 +10,7 @@ import {
   saveJournalEntryForReader,
 } from "@/lib/one-story/journal/service";
 import { authorizeOwnerTestingFixtureDevotion } from "@/lib/one-story/owner-testing/fixture";
+import { rejectIfMissingAgeEligibility } from "@/lib/one-story/privacy/require-age";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -55,6 +56,8 @@ async function requireJournalReader(): Promise<
       ),
     };
   }
+  const ageBlock = rejectIfMissingAgeEligibility(reader);
+  if (ageBlock) return { error: ageBlock };
   return { reader };
 }
 

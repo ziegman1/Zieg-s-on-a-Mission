@@ -106,7 +106,8 @@ Public enrollment remains off until launch checklist.
 
 1. Confirm prior reader/journal/journey/account/subscription/delivery migrations already applied in shared prod DB.  
 2. Apply **`20261127180000_add_one_story_welcome_delivery`** before live welcome ledger use.  
-3. No other migrations in this package.
+3. Apply **`20261127190000_add_one_story_privacy_consents`** before enabling age/journal consent enforcement in production (additive; does not invent consent for existing rows).  
+4. No other migrations in this package.
 
 ---
 
