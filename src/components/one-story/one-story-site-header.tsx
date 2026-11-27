@@ -21,6 +21,8 @@ type Props = {
   active?: string;
   /** Override nav items (admin preview of future destinations). */
   items?: OneStoryNavItem[];
+  /** When true, nav shows My Account instead of Sign In. */
+  readerSignedIn?: boolean;
 };
 
 export function OneStorySiteHeader({
@@ -28,11 +30,12 @@ export function OneStorySiteHeader({
   mode = "public",
   active,
   items,
+  readerSignedIn = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const nav = items ?? defaultOneStoryNavItems(surface, mode);
+  const nav = items ?? defaultOneStoryNavItems(surface, mode, { readerSignedIn });
   const publicItems = nav.filter((i) => i.available && i.href);
   const homeHref = oneStoryHomePath(surface);
   const activeId = active ?? inferOneStoryActiveNavId(pathname);
@@ -74,11 +77,17 @@ export function OneStorySiteHeader({
             }
             const isActive = activeId === item.id;
             const href = item.href;
+            const className = [
+              isActive ? "is-active" : null,
+              item.emphasis === "gold-cta" ? "os-nav-subscribe-cta" : null,
+            ]
+              .filter(Boolean)
+              .join(" ");
             return (
               <Link
                 key={item.id}
                 href={href}
-                className={isActive ? "is-active" : undefined}
+                className={className || undefined}
                 aria-current={isActive ? "page" : undefined}
                 onClick={(e) => {
                   // Ensure client navigation even when soft Link activation is flaky

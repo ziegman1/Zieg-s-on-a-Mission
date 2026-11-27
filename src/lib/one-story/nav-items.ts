@@ -1,6 +1,7 @@
 import type { OneStorySurface } from "@/lib/one-story/site";
 import {
   oneStoryAboutHref,
+  oneStoryAccountHref,
   oneStoryExploreHref,
   oneStoryHomePath,
   oneStoryJourneyHref,
@@ -22,15 +23,24 @@ export type OneStoryNavItem = {
   href?: string;
   available: boolean;
   note?: string;
+  /** Ancient Gold CTA styling for Subscribe. */
+  emphasis?: "default" | "gold-cta";
+};
+
+export type OneStoryNavOptions = {
+  /** When true, replace Sign In with My Account. */
+  readerSignedIn?: boolean;
 };
 
 export function defaultOneStoryNavItems(
   surface: OneStorySurface,
   mode: "public" | "preview",
+  options: OneStoryNavOptions = {},
 ): OneStoryNavItem[] {
   const home = oneStoryHomePath(surface);
   const explore = oneStoryExploreHref(surface);
   const isPreview = mode === "preview";
+  const signedIn = Boolean(options.readerSignedIn);
 
   return [
     { id: "home", label: "ONE STORY Home", href: home, available: true },
@@ -53,12 +63,13 @@ export function defaultOneStoryNavItems(
     },
     {
       id: "subscribe",
-      label: "Daily Devotions",
+      label: "Subscribe",
       href:
         isPreview || subscriptionsPublic
           ? oneStorySubscribeHref(surface)
           : undefined,
       available: isPreview || subscriptionsPublic,
+      emphasis: "gold-cta",
       note: isPreview
         ? "Preview"
         : subscriptionsPublic
@@ -71,13 +82,20 @@ export function defaultOneStoryNavItems(
       href: oneStoryAboutHref(surface),
       available: true,
     },
-    {
-      id: "signin",
-      label: "Sign In",
-      href: isPreview || readerAuthPublic ? oneStorySignInHref(surface) : undefined,
-      available: isPreview || readerAuthPublic,
-      note: isPreview ? "Preview" : readerAuthPublic ? undefined : "Coming later",
-    },
+    signedIn
+      ? {
+          id: "account",
+          label: "My Account",
+          href: oneStoryAccountHref(surface),
+          available: true,
+        }
+      : {
+          id: "signin",
+          label: "Sign In",
+          href: isPreview || readerAuthPublic ? oneStorySignInHref(surface) : undefined,
+          available: isPreview || readerAuthPublic,
+          note: isPreview ? "Preview" : readerAuthPublic ? undefined : "Coming later",
+        },
   ];
 }
 
@@ -90,7 +108,8 @@ export function inferOneStoryActiveNavId(pathname: string | null): string {
   if (p.includes("/journey")) return "journey";
   if (p.includes("/subscribe")) return "subscribe";
   if (p.endsWith("/about") || p.includes("/about")) return "about";
-  if (p.includes("/sign-in") || p.includes("/account")) return "signin";
+  if (p.includes("/account")) return "account";
+  if (p.includes("/sign-in")) return "signin";
   if (p === "/" || p === "/one-story" || p === "/admin/one-story/preview") {
     return "home";
   }

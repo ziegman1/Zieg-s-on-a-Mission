@@ -1760,6 +1760,81 @@
   border-bottom-color: var(--os-gold);
 }
 
+.os-site-nav a.os-nav-subscribe-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--os-gold);
+  color: var(--os-eternity, #141b22);
+  border: 1px solid var(--os-gold);
+  border-bottom-color: var(--os-gold);
+  padding: 0.45rem 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  min-height: 2.4rem;
+}
+
+.os-site-nav a.os-nav-subscribe-cta:hover,
+.os-site-nav a.os-nav-subscribe-cta.is-active {
+  background: var(--os-gold-ink);
+  border-color: var(--os-gold-ink);
+  border-bottom-color: var(--os-gold-ink);
+  color: var(--os-parchment, #f4f0e8);
+}
+
+.os-site-nav.is-open a.os-nav-subscribe-cta {
+  width: 100%;
+  max-width: 16rem;
+  margin-top: 0.35rem;
+}
+
+.os-subscribe-invite {
+  max-width: 36rem;
+  margin: 2.75rem auto 2.5rem;
+  padding: 1.75rem 1.25rem 1.5rem;
+  text-align: center;
+  border-top: 1px solid var(--os-rule);
+  border-bottom: 1px solid var(--os-rule);
+}
+
+.os-subscribe-invite-inline {
+  margin-top: 2rem;
+  margin-bottom: 1.75rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1.25rem;
+}
+
+.os-subscribe-invite-heading {
+  font-family: var(--font-os-cinzel), Cinzel, serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--os-earth);
+  margin: 0 0 0.85rem;
+}
+
+.os-subscribe-invite-body {
+  font-family: var(--font-os-literata), Literata, Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--os-graphite);
+  margin: 0 auto 1.25rem;
+  max-width: 32rem;
+}
+
+.os-subscribe-invite-actions {
+  margin: 0 0 0.65rem;
+}
+
+.os-subscribe-invite-note {
+  font-family: var(--font-os-inter), Inter, system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--os-ash, #8a8175);
+  margin: 0;
+}
+
 .os-site-footer {
   border-top: 1px solid var(--os-rule);
   padding: 2.5rem 1.25rem 3rem;

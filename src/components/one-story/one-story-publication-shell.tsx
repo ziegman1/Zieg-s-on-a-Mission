@@ -13,6 +13,8 @@ type Props = {
   mode?: "public" | "preview";
   active?: string;
   navItems?: OneStoryNavItem[];
+  /** When true, header shows My Account instead of Sign In. */
+  readerSignedIn?: boolean;
   /** Hide site chrome (rare). */
   bare?: boolean;
 };
@@ -23,6 +25,7 @@ export function OneStoryPublicationShell({
   mode = "public",
   active,
   navItems,
+  readerSignedIn = false,
   bare = false,
 }: Props) {
   if (bare) {
@@ -30,6 +33,10 @@ export function OneStoryPublicationShell({
       <div className={`one-story-publication ${oneStoryFontVariables}`}>{children}</div>
     );
   }
+
+  const subscriptionsPublic =
+    mode === "preview" ||
+    process.env.NEXT_PUBLIC_ONE_STORY_SUBSCRIPTIONS_ENABLED?.trim() === "1";
 
   return (
     <div className={`one-story-publication ${oneStoryFontVariables}`}>
@@ -39,15 +46,13 @@ export function OneStoryPublicationShell({
         // Only pass active when explicitly set — defaulting to "home" blocked pathname inference.
         active={active}
         items={navItems}
+        readerSignedIn={readerSignedIn}
       />
       <main className="os-publication-main">{children}</main>
       <OneStorySiteFooter
         surface={surface}
         mode={mode}
-        showFutureLinks={
-          mode === "preview" ||
-          process.env.NEXT_PUBLIC_ONE_STORY_SUBSCRIPTIONS_ENABLED?.trim() === "1"
-        }
+        showSubscribe={subscriptionsPublic}
       />
     </div>
   );

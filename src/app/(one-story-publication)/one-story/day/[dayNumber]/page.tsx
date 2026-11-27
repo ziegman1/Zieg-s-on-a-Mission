@@ -208,6 +208,7 @@ export default async function OneStoryDayPage({
       listenLabel="Listen to the Song"
       myResponse={myResponse}
       personal={personal}
+      surface={surface}
     />
   );
 }

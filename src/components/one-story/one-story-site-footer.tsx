@@ -13,7 +13,9 @@ import {
 type Props = {
   surface?: OneStorySurface;
   mode?: "public" | "preview";
-  /** When true, show future subscribe management link as unavailable note. */
+  /** When true, show Subscribe link to the public subscription page. */
+  showSubscribe?: boolean;
+  /** @deprecated Use showSubscribe. */
   showFutureLinks?: boolean;
 };
 
@@ -25,6 +27,7 @@ type Props = {
 export function OneStorySiteFooter({
   surface = "zoam",
   mode = "public",
+  showSubscribe,
   showFutureLinks = false,
 }: Props) {
   const year = new Date().getFullYear();
@@ -33,6 +36,7 @@ export function OneStorySiteFooter({
     mode === "preview"
       ? ONE_STORY_ADMIN_PREVIEW_NAV_ROUTES.engaging
       : oneStoryEngagingHref(surface);
+  const subscribeVisible = showSubscribe ?? showFutureLinks;
 
   return (
     <footer className="os-site-footer">
@@ -43,8 +47,8 @@ export function OneStorySiteFooter({
           <a href={engagingHref}>Engaging with the Story</a>
           <a href={oneStoryAboutHref(surface)}>About</a>
           <a href={oneStoryPrivacyHref(surface)}>Privacy</a>
-          {showFutureLinks ? (
-            <a href={oneStorySubscribeHref(surface)}>Subscription</a>
+          {subscribeVisible ? (
+            <a href={oneStorySubscribeHref(surface)}>Subscribe</a>
           ) : null}
           <a href={`mailto:${ONE_STORY_SUPPORT_EMAIL}`}>Contact</a>
         </nav>

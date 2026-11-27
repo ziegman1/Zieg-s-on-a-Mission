@@ -9,6 +9,7 @@ import { formatPartHeading } from "@/lib/one-story/roman";
 import { oneStorySectionLabel } from "@/lib/one-story/section-labels";
 import type { JournalEntryView } from "@/lib/one-story/journal/types";
 import type { OneStoryRenderedSection, OneStoryStructuredContent } from "@/lib/one-story/render";
+import type { OneStorySurface } from "@/lib/one-story/site";
 import type { OneStoryPartRecord } from "@/lib/one-story/types";
 import { OneStoryBookmarkControl } from "./one-story-bookmark-control";
 import { OneStoryEngageDisclosure } from "./one-story-engage-disclosure";
@@ -19,6 +20,10 @@ import { OneStoryMyResponse, type MyResponseMode } from "./one-story-my-response
 import { OneStoryPreviewBanner } from "./one-story-preview-banner";
 import { OneStoryReadingSize } from "./one-story-reading-size";
 import { OneStoryShareControls } from "./one-story-share-controls";
+import {
+  isOneStorySubscribeNavEnabled,
+  OneStorySubscribeInvite,
+} from "./one-story-subscribe-invite";
 import "./one-story.css";
 
 export type OneStoryViewMode = "public" | "preview";
@@ -70,6 +75,7 @@ type Props = {
    * Defaults to true for public published pages; preview mode also disables share.
    */
   allowPublicShare?: boolean;
+  surface?: OneStorySurface;
 };
 
 export function OneStoryDevotionView({
@@ -93,6 +99,7 @@ export function OneStoryDevotionView({
   myResponse = null,
   personal = null,
   allowPublicShare = true,
+  surface = "zoam",
 }: Props) {
   const isPreview = mode === "preview";
   const canShare = allowPublicShare && !isPreview;
@@ -231,6 +238,14 @@ export function OneStoryDevotionView({
         </nav>
 
         <OneStoryScriptureNotice compact />
+
+        {isOneStorySubscribeNavEnabled() ? (
+          <OneStorySubscribeInvite
+            surface={surface}
+            variant="inline"
+            headingLevel="h3"
+          />
+        ) : null}
 
         <nav className="os-nav" aria-label="Devotion navigation">
           {partIndexHref ? (

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { OneStoryPublicationShell } from "@/components/one-story/one-story-publication-shell";
+import { getAuthorizedOneStoryReader } from "@/lib/one-story/reader-auth/authorize";
+import { isOneStoryReaderAuthEnabled } from "@/lib/one-story/reader-auth/config";
 import { getOneStoryRequestSurface } from "@/lib/one-story/request-surface";
 import {
   getOneStoryDefaultOgImageUrl,
@@ -59,9 +61,17 @@ export default async function OneStoryPublicationLayout({
   children: React.ReactNode;
 }) {
   const surface = await getOneStoryRequestSurface();
+  const reader =
+    isOneStoryReaderAuthEnabled()
+      ? await getAuthorizedOneStoryReader().catch(() => null)
+      : null;
 
   return (
-    <OneStoryPublicationShell surface={surface} mode="public">
+    <OneStoryPublicationShell
+      surface={surface}
+      mode="public"
+      readerSignedIn={Boolean(reader)}
+    >
       {children}
     </OneStoryPublicationShell>
   );

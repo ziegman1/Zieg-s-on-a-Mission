@@ -13,6 +13,10 @@ import { OneStoryAudioPlayer } from "./one-story-audio-player";
 import { OneStoryCover } from "./one-story-cover";
 import { OneStoryScriptureNotice } from "./one-story-scripture-notice";
 import { OneStoryPreviewBanner } from "./one-story-preview-banner";
+import {
+  isOneStorySubscribeNavEnabled,
+  OneStorySubscribeInvite,
+} from "./one-story-subscribe-invite";
 import { OneStoryYouTube } from "./one-story-youtube";
 import type { OneStoryViewMode } from "./one-story-devotion-view";
 import "./one-story.css";
@@ -154,6 +158,10 @@ export function OneStoryPartView({
         </section>
 
         <OneStoryScriptureNotice compact />
+
+        {isOneStorySubscribeNavEnabled() ? (
+          <OneStorySubscribeInvite surface={surface} variant="prominent" />
+        ) : null}
 
         <nav className="os-nav" aria-label="Part navigation">
           <Link href={explore}>← Explore the Story</Link>
