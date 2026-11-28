@@ -5,8 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { clearDevotionPdfAction, saveDevotionAction } from "../actions";
 import { MarkdownExportButton } from "../markdown-export-button";
-import type { OneStoryDevotionRecord, OneStoryPartRecord } from "@/lib/one-story/types";
+import type {
+  OneStoryDevotionRecord,
+  OneStoryPartRecord,
+  OneStoryScripturePassage,
+} from "@/lib/one-story/types";
 import { formatDayNumber } from "@/lib/one-story/day-url";
+import { ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION } from "@/lib/one-story/scripture-attribution";
 import { oneStoryPdfDownloadPath } from "@/lib/one-story/storage-paths";
 
 type Props = {
@@ -17,6 +22,29 @@ type Props = {
   nextDevotionId?: string | null;
   listHref?: string;
 };
+
+function emptyPassage(order: number): OneStoryScripturePassage {
+  return {
+    reference: "",
+    text: "",
+    translation: ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION,
+    order,
+  };
+}
+
+function passagesFromDevotion(
+  devotion: OneStoryDevotionRecord | null,
+): OneStoryScripturePassage[] {
+  if (devotion?.scripture?.length) {
+    return devotion.scripture.map((p, idx) => ({
+      reference: p.reference ?? "",
+      text: p.text ?? "",
+      translation: p.translation?.trim() || ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION,
+      order: p.order ?? idx + 1,
+    }));
+  }
+  return [emptyPassage(1)];
+}
 
 export function DevotionEditorForm({
   devotion,
@@ -37,18 +65,15 @@ export function DevotionEditorForm({
       : devotion?.pdfUrl ?? "",
   );
   const [pdfPath, setPdfPath] = useState(devotion?.pdfPath ?? "");
-  const [scriptureJson, setScriptureJson] = useState(
-    JSON.stringify(
-      devotion?.scripture?.length
-        ? devotion.scripture
-        : [{ reference: "", text: "", order: 1 }],
-      null,
-      2,
-    ),
+  const [passages, setPassages] = useState<OneStoryScripturePassage[]>(() =>
+    passagesFromDevotion(devotion),
   );
 
   const isPublished = devotion?.status === "PUBLISHED";
   const locked = Boolean(devotion && (devotion.status === "PUBLISHED" || devotion.publishedAt));
+  const lockedPartId = devotion?.partId ?? "";
+  const lockedDayNumber = devotion?.dayNumber ?? nextDayNumber;
+  const lockedSlug = devotion?.slug ?? "";
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -71,19 +96,75 @@ export function DevotionEditorForm({
     router.push(href);
   }
 
+  function markDirty() {
+    setDirty(true);
+  }
+
+  function updatePassage(
+    index: number,
+    field: keyof OneStoryScripturePassage,
+    value: string,
+  ) {
+    setPassages((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)),
+    );
+    markDirty();
+  }
+
+  function addPassage() {
+    setPassages((prev) => [...prev, emptyPassage(prev.length + 1)]);
+    markDirty();
+  }
+
+  function removePassage(index: number) {
+    setPassages((prev) => {
+      if (prev.length <= 1) return [emptyPassage(1)];
+      return prev.filter((_, i) => i !== index).map((p, i) => ({ ...p, order: i + 1 }));
+    });
+    markDirty();
+  }
+
+  function movePassage(index: number, direction: -1 | 1) {
+    setPassages((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const tmp = next[index]!;
+      next[index] = next[target]!;
+      next[target] = tmp;
+      return next.map((p, i) => ({ ...p, order: i + 1 }));
+    });
+    markDirty();
+  }
+
   function readForm(form: HTMLFormElement) {
     const fd = new FormData(form);
-    let scripture;
-    try {
-      scripture = JSON.parse(scriptureJson) as OneStoryDevotionRecord["scripture"];
-    } catch {
-      throw new Error("Scripture JSON is invalid.");
-    }
+    // Disabled <select name="partId"> is omitted from FormData — use locked identity.
+    const partId = locked
+      ? lockedPartId
+      : String(fd.get("partId") ?? lockedPartId ?? "");
+    const dayNumber = locked
+      ? lockedDayNumber
+      : Number(fd.get("dayNumber") ?? lockedDayNumber);
+    const slug = locked
+      ? lockedSlug
+      : String(fd.get("slug") ?? "") || undefined;
+
+    const scripture = passages
+      .map((p, idx) => ({
+        reference: p.reference.trim(),
+        text: p.text,
+        translation:
+          p.translation?.trim() || ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION,
+        order: idx + 1,
+      }))
+      .filter((p) => p.reference || p.text.trim());
+
     return {
-      partId: String(fd.get("partId") ?? ""),
-      dayNumber: Number(fd.get("dayNumber")),
+      partId,
+      dayNumber,
       title: String(fd.get("title") ?? ""),
-      slug: String(fd.get("slug") ?? "") || undefined,
+      slug,
       lyrics: String(fd.get("lyrics") ?? ""),
       thought: String(fd.get("thought") ?? ""),
       scripture,
@@ -109,8 +190,9 @@ export function DevotionEditorForm({
           return;
         }
         setDirty(false);
-        if (intent === "publish") setMessage("Published.");
-        else if (intent === "unpublish") setMessage("Unpublished.");
+        if (intent === "publish") {
+          setMessage(isPublished ? "Published content updated." : "Published.");
+        } else if (intent === "unpublish") setMessage("Unpublished.");
         else if (isPublished) setMessage("Published content updated.");
         else setMessage("Draft saved.");
         if (!devotion) router.push(`/admin/one-story/devotions/${result.id}`);
@@ -188,15 +270,24 @@ export function DevotionEditorForm({
         </p>
       ) : null}
 
+      {/* Locked identity: disabled controls are omitted from FormData — keep hidden backups. */}
+      {locked ? (
+        <>
+          <input type="hidden" name="partId" value={lockedPartId} />
+          <input type="hidden" name="dayNumber" value={String(lockedDayNumber)} />
+          <input type="hidden" name="slug" value={lockedSlug} />
+        </>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span className="text-zinc-400">Part</span>
           <select
-            name="partId"
-            required
+            name={locked ? undefined : "partId"}
+            required={!locked}
             defaultValue={devotion?.partId ?? parts[0]?.id ?? ""}
             disabled={locked}
-            className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream"
+            className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream disabled:opacity-70"
           >
             {parts.map((p) => (
               <option key={p.id} value={p.id}>
@@ -210,10 +301,10 @@ export function DevotionEditorForm({
             Day number {locked ? "(locked after publish)" : ""}
           </span>
           <input
-            name="dayNumber"
+            name={locked ? undefined : "dayNumber"}
             type="number"
             min={1}
-            required
+            required={!locked}
             defaultValue={devotion?.dayNumber ?? nextDayNumber}
             readOnly={locked}
             className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream"
@@ -234,7 +325,7 @@ export function DevotionEditorForm({
       <label className="block space-y-1 text-sm">
         <span className="text-zinc-400">Slug {locked ? "(locked)" : "(optional)"}</span>
         <input
-          name="slug"
+          name={locked ? undefined : "slug"}
           defaultValue={devotion?.slug ?? ""}
           readOnly={locked}
           className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream"
@@ -261,20 +352,83 @@ export function DevotionEditorForm({
         </label>
       ))}
 
-      <label className="block space-y-1 text-sm">
-        <span className="text-zinc-400">
-          Scripture (JSON array: reference, text, translation?, order)
-        </span>
-        <textarea
-          rows={8}
-          value={scriptureJson}
-          onChange={(e) => {
-            setScriptureJson(e.target.value);
-            setDirty(true);
-          }}
-          className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream font-mono text-[13px]"
-        />
-      </label>
+      <fieldset className="space-y-3 rounded-md border border-zinc-800 p-3">
+        <legend className="px-1 text-sm text-zinc-300">Scripture passages</legend>
+        <p className="text-xs text-zinc-500">
+          Enter reference, quotation, and translation for each passage. New passages default to{" "}
+          {ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION}.
+        </p>
+        {passages.map((passage, index) => (
+          <div
+            key={`passage-${index}`}
+            className="space-y-2 rounded border border-zinc-800 bg-zinc-950/40 p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs uppercase tracking-wide text-zinc-500">
+                Passage {index + 1}
+              </p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <button
+                  type="button"
+                  className="text-zinc-400 underline disabled:opacity-40"
+                  disabled={index === 0}
+                  onClick={() => movePassage(index, -1)}
+                >
+                  Move up
+                </button>
+                <button
+                  type="button"
+                  className="text-zinc-400 underline disabled:opacity-40"
+                  disabled={index === passages.length - 1}
+                  onClick={() => movePassage(index, 1)}
+                >
+                  Move down
+                </button>
+                <button
+                  type="button"
+                  className="text-amber-200 underline"
+                  onClick={() => removePassage(index)}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+            <label className="block space-y-1 text-sm">
+              <span className="text-zinc-400">Reference</span>
+              <input
+                value={passage.reference}
+                onChange={(e) => updatePassage(index, "reference", e.target.value)}
+                placeholder="e.g. Psalm 90:2"
+                className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream"
+              />
+            </label>
+            <label className="block space-y-1 text-sm">
+              <span className="text-zinc-400">Quotation</span>
+              <textarea
+                rows={4}
+                value={passage.text}
+                onChange={(e) => updatePassage(index, "text", e.target.value)}
+                className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream font-mono text-[13px] leading-relaxed"
+              />
+            </label>
+            <label className="block space-y-1 text-sm">
+              <span className="text-zinc-400">Translation</span>
+              <input
+                value={passage.translation ?? ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION}
+                onChange={(e) => updatePassage(index, "translation", e.target.value)}
+                className="w-full rounded border border-zinc-700 bg-black px-2 py-1.5 text-cream"
+              />
+            </label>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={addPassage}
+          className="rounded border border-zinc-600 px-3 py-1.5 text-sm text-cream"
+        >
+          Add Scripture passage
+        </button>
+      </fieldset>
 
       <div className="rounded-md border border-zinc-800 p-3 space-y-2 text-sm">
         <p className="text-zinc-400">

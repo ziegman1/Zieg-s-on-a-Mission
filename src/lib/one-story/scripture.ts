@@ -1,3 +1,4 @@
+import { ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION } from "./scripture-attribution";
 import type { OneStoryScripturePassage } from "./types";
 
 export function normalizeScripturePassages(raw: unknown): OneStoryScripturePassage[] {
@@ -13,13 +14,13 @@ export function normalizeScripturePassages(raw: unknown): OneStoryScripturePassa
     const translation =
       typeof row.translation === "string" && row.translation.trim()
         ? row.translation.trim().slice(0, 40)
-        : undefined;
+        : ONE_STORY_DEFAULT_SCRIPTURE_TRANSLATION;
     const order =
       typeof row.order === "number" && Number.isInteger(row.order) ? row.order : i + 1;
     out.push({
       reference: reference.slice(0, 200) || `Passage ${order}`,
       text,
-      ...(translation ? { translation } : {}),
+      translation,
       order,
     });
   }

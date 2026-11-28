@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { defaultDevotionSlug, defaultPartSlug, isValidOneStorySlug } from "./slug";
 import { normalizeScripturePassages } from "./scripture";
 import { sanitizeOneStoryPlainField } from "./sanitize";
+import { resolveDevotionUpdateInput } from "./resolve-published-update";
 import {
   normalizeDevotionFields,
   validateDevotionInput,
@@ -617,24 +618,36 @@ export async function updateDevotion(
   const existing = await prisma.oneStoryDevotion.findUnique({ where: { id } });
   if (!existing) throw new Error("Devotion not found.");
 
+  // Disabled locked controls omit partId from FormData — restore before validation.
+  const resolved = resolveDevotionUpdateInput(
+    {
+      partId: existing.partId,
+      dayNumber: existing.dayNumber,
+      slug: existing.slug,
+      status: existing.status,
+      publishedAt: existing.publishedAt,
+    },
+    input,
+  );
+
   const status: OneStoryPublicationStatus =
     intent === "publish"
       ? "PUBLISHED"
       : intent === "unpublish"
         ? "DRAFT"
-        : input.status ?? existing.status;
+        : resolved.status ?? existing.status;
 
   // Saving content on an already-published day must keep publish-quality validation
   // without forcing unpublish. Intent "draft" on a published row updates content only.
   const validateAs =
     intent === "publish" || status === "PUBLISHED" ? "publish" : "draft";
-  const issues = validateDevotionInput({ ...input, status }, validateAs);
+  const issues = validateDevotionInput({ ...resolved, status }, validateAs);
   if (issues.length) throw new Error(issues.map((i) => i.message).join(" "));
-  await assertPartExists(input.partId);
+  await assertPartExists(resolved.partId);
 
   // Permanent URL / day stability: lock dayNumber + slug once ever published.
   const wasPublished = existing.status === "PUBLISHED" || existing.publishedAt != null;
-  const dayNumber = wasPublished ? existing.dayNumber : input.dayNumber;
+  const dayNumber = wasPublished ? existing.dayNumber : resolved.dayNumber;
   if (!wasPublished) await assertNoDayConflict(dayNumber, id);
 
   if (status === "PUBLISHED" && existing.status !== "PUBLISHED") {
@@ -653,11 +666,11 @@ export async function updateDevotion(
     }
   }
 
-  const fields = normalizeDevotionFields(input);
+  const fields = normalizeDevotionFields(resolved);
   let slug = existing.slug;
   if (!wasPublished) {
     const slugBase = (
-      input.slug?.trim() || defaultDevotionSlug(dayNumber, fields.title)
+      resolved.slug?.trim() || defaultDevotionSlug(dayNumber, fields.title)
     ).toLowerCase();
     slug = await ensureUniqueDevotionSlug(slugBase, id);
   }
@@ -665,7 +678,7 @@ export async function updateDevotion(
   const row = await prisma.oneStoryDevotion.update({
     where: { id },
     data: {
-      partId: wasPublished ? existing.partId : input.partId,
+      partId: wasPublished ? existing.partId : resolved.partId,
       dayNumber,
       slug,
       title: fields.title,
@@ -676,9 +689,9 @@ export async function updateDevotion(
       response: fields.response,
       prayer: fields.prayer,
       status,
-      publishedAt: resolvePublishedAt(status, input.publishedAt, existing.publishedAt),
-      pdfUrl: input.pdfUrl === undefined ? undefined : input.pdfUrl?.trim() || null,
-      pdfPath: input.pdfPath === undefined ? undefined : input.pdfPath?.trim() || null,
+      publishedAt: resolvePublishedAt(status, resolved.publishedAt, existing.publishedAt),
+      pdfUrl: resolved.pdfUrl === undefined ? undefined : resolved.pdfUrl?.trim() || null,
+      pdfPath: resolved.pdfPath === undefined ? undefined : resolved.pdfPath?.trim() || null,
       contentVersion: { increment: 1 },
     },
     include: {
