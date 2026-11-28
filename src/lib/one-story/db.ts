@@ -341,13 +341,27 @@ export async function updatePart(
 export async function listDevotionsForAdmin(filters?: {
   partId?: string;
   status?: OneStoryPublicationStatus;
+  /** Case-insensitive title match, or exact/padded day number when numeric. */
+  q?: string;
 }): Promise<OneStoryDevotionRecord[]> {
   noStore();
   requireDatabaseUrl();
+  const q = filters?.q?.trim() ?? "";
+  const dayFromQuery = q ? Number.parseInt(q.replace(/^0+/, "") || q, 10) : NaN;
   const rows = await prisma.oneStoryDevotion.findMany({
     where: {
       ...(filters?.partId ? { partId: filters.partId } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: "insensitive" } },
+              ...(Number.isFinite(dayFromQuery) && dayFromQuery > 0
+                ? [{ dayNumber: dayFromQuery }]
+                : []),
+            ],
+          }
+        : {}),
     },
     orderBy: { dayNumber: "asc" },
     include: {
@@ -355,6 +369,40 @@ export async function listDevotionsForAdmin(filters?: {
     },
   });
   return rows.map(toDevotionRecord);
+}
+
+/** Adjacent admin editors by ascending day number (same part when partId provided). */
+export async function getAdjacentAdminDevotionIds(
+  devotionId: string,
+): Promise<{ prevId: string | null; nextId: string | null }> {
+  noStore();
+  requireDatabaseUrl();
+  const current = await prisma.oneStoryDevotion.findUnique({
+    where: { id: devotionId },
+    select: { id: true, partId: true, dayNumber: true },
+  });
+  if (!current) return { prevId: null, nextId: null };
+
+  const [prev, next] = await Promise.all([
+    prisma.oneStoryDevotion.findFirst({
+      where: {
+        partId: current.partId,
+        dayNumber: { lt: current.dayNumber },
+      },
+      orderBy: { dayNumber: "desc" },
+      select: { id: true },
+    }),
+    prisma.oneStoryDevotion.findFirst({
+      where: {
+        partId: current.partId,
+        dayNumber: { gt: current.dayNumber },
+      },
+      orderBy: { dayNumber: "asc" },
+      select: { id: true },
+    }),
+  ]);
+
+  return { prevId: prev?.id ?? null, nextId: next?.id ?? null };
 }
 
 export async function getDevotionById(id: string): Promise<OneStoryDevotionRecord | null> {
@@ -576,7 +624,11 @@ export async function updateDevotion(
         ? "DRAFT"
         : input.status ?? existing.status;
 
-  const issues = validateDevotionInput({ ...input, status }, intent === "publish" ? "publish" : "draft");
+  // Saving content on an already-published day must keep publish-quality validation
+  // without forcing unpublish. Intent "draft" on a published row updates content only.
+  const validateAs =
+    intent === "publish" || status === "PUBLISHED" ? "publish" : "draft";
+  const issues = validateDevotionInput({ ...input, status }, validateAs);
   if (issues.length) throw new Error(issues.map((i) => i.message).join(" "));
   await assertPartExists(input.partId);
 

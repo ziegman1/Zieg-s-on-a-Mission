@@ -13,9 +13,19 @@ type Props = {
   devotion: OneStoryDevotionRecord | null;
   parts: OneStoryPartRecord[];
   nextDayNumber: number;
+  prevDevotionId?: string | null;
+  nextDevotionId?: string | null;
+  listHref?: string;
 };
 
-export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
+export function DevotionEditorForm({
+  devotion,
+  parts,
+  nextDayNumber,
+  prevDevotionId = null,
+  nextDevotionId = null,
+  listHref = "/admin/one-story/devotions",
+}: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [dirty, setDirty] = useState(false);
@@ -28,9 +38,16 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
   );
   const [pdfPath, setPdfPath] = useState(devotion?.pdfPath ?? "");
   const [scriptureJson, setScriptureJson] = useState(
-    JSON.stringify(devotion?.scripture?.length ? devotion.scripture : [{ reference: "", text: "", order: 1 }], null, 2),
+    JSON.stringify(
+      devotion?.scripture?.length
+        ? devotion.scripture
+        : [{ reference: "", text: "", order: 1 }],
+      null,
+      2,
+    ),
   );
 
+  const isPublished = devotion?.status === "PUBLISHED";
   const locked = Boolean(devotion && (devotion.status === "PUBLISHED" || devotion.publishedAt));
 
   useEffect(() => {
@@ -43,6 +60,16 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+
+  function confirmLeave(): boolean {
+    if (!dirty) return true;
+    return window.confirm("You have unsaved changes. Leave this page without saving?");
+  }
+
+  function navigate(href: string) {
+    if (!confirmLeave()) return;
+    router.push(href);
+  }
 
   function readForm(form: HTMLFormElement) {
     const fd = new FormData(form);
@@ -82,7 +109,10 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
           return;
         }
         setDirty(false);
-        setMessage(intent === "publish" ? "Published." : intent === "unpublish" ? "Unpublished." : "Draft saved.");
+        if (intent === "publish") setMessage("Published.");
+        else if (intent === "unpublish") setMessage("Unpublished.");
+        else if (isPublished) setMessage("Published content updated.");
+        else setMessage("Draft saved.");
         if (!devotion) router.push(`/admin/one-story/devotions/${result.id}`);
         else router.refresh();
       } catch (e) {
@@ -109,7 +139,7 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
     setPdfUrl(data.url ?? "");
     setPdfPath(data.path ?? "");
     setDirty(true);
-    setMessage("PDF uploaded — save draft to persist.");
+    setMessage("PDF uploaded — save to persist.");
   }
 
   return (
@@ -119,6 +149,45 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
       onChange={() => setDirty(true)}
       onSubmit={(e) => e.preventDefault()}
     >
+      <div className="flex flex-wrap gap-2 text-sm">
+        <button
+          type="button"
+          className="text-zinc-400 hover:text-cream underline"
+          onClick={() => navigate(listHref)}
+        >
+          ← Return to devotion list
+        </button>
+        {prevDevotionId ? (
+          <button
+            type="button"
+            className="text-zinc-400 hover:text-cream underline"
+            onClick={() => navigate(`/admin/one-story/devotions/${prevDevotionId}`)}
+          >
+            ← Edit previous
+          </button>
+        ) : (
+          <span className="text-zinc-600">← Edit previous</span>
+        )}
+        {nextDevotionId ? (
+          <button
+            type="button"
+            className="text-zinc-400 hover:text-cream underline"
+            onClick={() => navigate(`/admin/one-story/devotions/${nextDevotionId}`)}
+          >
+            Edit next →
+          </button>
+        ) : (
+          <span className="text-zinc-600">Edit next →</span>
+        )}
+      </div>
+
+      {isPublished ? (
+        <p className="text-xs text-emerald-400/90 rounded border border-emerald-900/50 bg-emerald-950/20 px-3 py-2">
+          This devotion is published. Saving updates the public page and future emails without
+          changing its published status, day number, or URL.
+        </p>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span className="text-zinc-400">Part</span>
@@ -222,7 +291,9 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
             </a>
           </p>
         ) : (
-          <p className="text-xs text-zinc-600">No PDF attached. Bulk day-NNN.pdf upload is available on the Parts page.</p>
+          <p className="text-xs text-zinc-600">
+            No PDF attached. Bulk day-NNN.pdf upload is available on the Parts page.
+          </p>
         )}
         <input
           type="file"
@@ -261,16 +332,27 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
           onClick={() => submit("draft")}
           className="rounded border border-zinc-600 px-3 py-2 text-cream text-sm"
         >
-          Save draft
+          {isPublished ? "Save changes" : "Save draft"}
         </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => submit("publish")}
-          className="rounded bg-brand-primary px-3 py-2 text-cream text-sm"
-        >
-          Publish
-        </button>
+        {!isPublished ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => submit("publish")}
+            className="rounded bg-brand-primary px-3 py-2 text-cream text-sm"
+          >
+            Publish
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => submit("publish")}
+            className="rounded bg-brand-primary px-3 py-2 text-cream text-sm"
+          >
+            Save &amp; keep published
+          </button>
+        )}
         {devotion?.status === "PUBLISHED" ? (
           <button
             type="button"
@@ -282,17 +364,21 @@ export function DevotionEditorForm({ devotion, parts, nextDayNumber }: Props) {
           </button>
         ) : null}
         {devotion ? (
-          <Link
-            href={`/admin/one-story/devotions/${devotion.id}/preview`}
+          <button
+            type="button"
             className="rounded border border-zinc-600 px-3 py-2 text-sm text-zinc-200"
+            onClick={() => navigate(`/admin/one-story/devotions/${devotion.id}/preview`)}
           >
-            Preview
-          </Link>
+            Preview devotion
+          </button>
         ) : null}
         {devotion ? (
           <Link
             href={`/admin/one-story/preview/email?devotionId=${devotion.id}`}
             className="rounded border border-amber-700/40 px-3 py-2 text-sm text-amber-100"
+            onClick={(e) => {
+              if (!confirmLeave()) e.preventDefault();
+            }}
           >
             Email Preview
           </Link>

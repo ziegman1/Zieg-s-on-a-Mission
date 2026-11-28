@@ -75,8 +75,14 @@ export default async function OneStoryAdminDashboard() {
             Preview Explore the Story
           </Link>
           <Link
-            href="/admin/one-story/devotions/new"
+            href="/admin/one-story/devotions"
             className="rounded-md bg-brand-primary px-3 py-2 text-sm text-cream"
+          >
+            Manage Devotions
+          </Link>
+          <Link
+            href="/admin/one-story/devotions/new"
+            className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200"
           >
             New devotion
           </Link>
@@ -162,7 +168,7 @@ export default async function OneStoryAdminDashboard() {
 
       <p className="text-sm text-zinc-500">
         <Link href="/admin/one-story/devotions" className="text-brand-primary hover:underline">
-          All devotions
+          Manage Devotions
         </Link>
         {" · "}
         <Link href="/admin/one-story/preview" className="text-amber-200/90 hover:underline">

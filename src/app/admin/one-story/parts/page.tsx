@@ -55,6 +55,12 @@ export default async function OneStoryPartsAdminPage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-zinc-500">{p.devotionCount ?? 0} devotions</span>
                     <Link
+                      href={`/admin/one-story/devotions?partId=${encodeURIComponent(p.id)}`}
+                      className="text-xs text-brand-primary underline"
+                    >
+                      Manage Devotions
+                    </Link>
+                    <Link
                       href={`/admin/one-story/preview/parts/${p.slug}`}
                       className="text-xs text-amber-200/90 underline"
                     >

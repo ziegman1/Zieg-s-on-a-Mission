@@ -18,7 +18,7 @@ export default async function NewOneStoryDevotionPage() {
     <div className="space-y-6">
       <div>
         <Link href="/admin/one-story/devotions" className="text-sm text-zinc-500 hover:text-zinc-300">
-          ← Devotions
+          ← Manage Devotions
         </Link>
         <h1 className="font-serif text-3xl text-brand-primary tracking-wide mt-2">New devotion</h1>
       </div>

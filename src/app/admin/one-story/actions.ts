@@ -29,6 +29,10 @@ function revalidateOneStory() {
   revalidatePath("/admin/one-story/parts");
   revalidatePath("/admin/one-story/devotions");
   revalidatePath("/one-story");
+  // Standalone publication host uses short paths.
+  revalidatePath("/");
+  revalidatePath("/explore");
+  revalidatePath("/sitemap.xml");
 }
 
 export async function savePartAction(
@@ -61,7 +65,13 @@ export async function saveDevotionAction(
       : await createDevotion(input, intent === "publish" ? "publish" : "draft");
     revalidateOneStory();
     revalidatePath(`/admin/one-story/devotions/${row.id}`);
-    revalidatePath(`/one-story/day/${String(row.dayNumber).padStart(3, "0")}`);
+    const dayPad = String(row.dayNumber).padStart(3, "0");
+    revalidatePath(`/one-story/day/${dayPad}`);
+    revalidatePath(`/day/${dayPad}`);
+    if (row.part?.slug) {
+      revalidatePath(`/one-story/parts/${row.part.slug}`);
+      revalidatePath(`/parts/${row.part.slug}`);
+    }
     return { ok: true, id: row.id };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
